@@ -1,0 +1,204 @@
+import * as React from "react"
+import { addPropertyControls, ControlType, useLocaleInfo } from "framer"
+import PixelBands from "./PixelBands.tsx"
+
+/**
+ * PricingBlock — cennik rhytm w stylu Ferndesk: duża karta Pro z przełącznikiem
+ * Miesięcznie / Rocznie, pikselowe pasy po bokach, pod spodem ciemnozielona karta Free
+ * i karta płatności rocznej, a na dole rząd zapewnień. Teksty PL i EN zależą od języka strony.
+ *
+ * @framerSupportedLayoutWidth fixed
+ * @framerSupportedLayoutHeight auto
+ * @framerIntrinsicWidth 1136
+ */
+const T = {
+    pl: {
+        pro: "Pro", monthly: "Miesięcznie", yearly: "Rocznie", free2: "2 miesiące gratis",
+        proDesc: "Dla tych, którym trzy moduły to za mało i którzy chcą funkcji AI w aplikacji.",
+        perMonth: "/ mies.", perYear: "/ rok", billedM: "Płatność co miesiąc", billedY: "Płatność raz w roku · ok. 15,83 zł / mies.",
+        cta: "Wybierz Pro", ctaNote: "Plan zmienisz w Ustawieniach → Plan i płatności.",
+        h1n: "Bez limitu", h1t: "modułów", h1s: "Subskrypcje, Budżet, Książki, Projekty, Kursy i więcej.",
+        h2n: "Kredyty AI", h2t: "w planie", h2s: "Pula kredytów na funkcje AI w aplikacji.",
+        feats: ["Wszystko z planu Free", "Kredyty na funkcje AI w aplikacji", "Nielimitowane moduły", "Synchronizacja sportu z Garmin (wkrótce)", "Kalendarz z blokami i zadaniami", "Nawyki, sen i sport ze statystykami"],
+        compare: "Porównaj plany szczegółowo", compareSub: "Wszystkie funkcje Free i Pro w jednej tabeli.",
+        freeT: "Free — 0 zł na zawsze", freeD: "Kalendarz, nawyki i sen, sport, sejf haseł i 3 moduły do wyboru. Bez karty płatniczej.", freeCta: "Zacznij za darmo",
+        yearT: "Płatność roczna", yearD1: "Pro za ", yearHl: "190 zł", yearD2: " za cały rok — dwa miesiące wychodzą gratis.", yearCta: "Wybierz rocznie",
+        trust: [
+            ["lock", "Hasła szyfrowane", "Sejf haseł szyfrujesz w przeglądarce hasłem głównym. Bez niego nikt go nie odczyta."],
+            ["device", "Przeglądarka i telefon", "Działa na komputerze i na telefonie — dodasz Rhytm do ekranu głównego."],
+            ["card", "Free bez karty", "Plan Free nie wymaga karty płatniczej i nie ma limitu czasu."],
+            ["settings", "Zmiana planu w minutę", "Plan zmieniasz w aplikacji: Ustawienia → Plan i płatności."],
+        ],
+    },
+    en: {
+        pro: "Pro", monthly: "Monthly", yearly: "Yearly", free2: "2 months free",
+        proDesc: "For people who need more than three modules and want AI features in the app.",
+        perMonth: "/ mo.", perYear: "/ yr", billedM: "Billed monthly", billedY: "Billed yearly · about 15.83 zł / mo.",
+        cta: "Choose Pro", ctaNote: "Change your plan in Settings → Plan & billing.",
+        h1n: "Unlimited", h1t: "modules", h1s: "Subscriptions, Budget, Books, Projects, Courses and more.",
+        h2n: "AI credits", h2t: "included", h2s: "A pool of credits for the AI features in the app.",
+        feats: ["Everything in Free", "Credits for in-app AI features", "Unlimited modules", "Garmin sport sync (coming soon)", "Calendar with blocks and tasks", "Habits, sleep and sport with stats"],
+        compare: "Compare plans in detail", compareSub: "Every Free and Pro feature in one table.",
+        freeT: "Free — 0 zł forever", freeD: "Calendar, habits and sleep, sport, password vault and 3 modules of your choice. No credit card.", freeCta: "Start for free",
+        yearT: "Yearly billing", yearD1: "Pro for ", yearHl: "190 zł", yearD2: " for the whole year — two months come free.", yearCta: "Choose yearly",
+        trust: [
+            ["lock", "Encrypted passwords", "Your vault is encrypted in the browser with your master password. Nobody can read it without it."],
+            ["device", "Browser and phone", "Works on your computer and phone — add Rhytm to your home screen."],
+            ["card", "Free, no card", "The Free plan needs no credit card and never expires."],
+            ["settings", "Switch plans in a minute", "Change your plan in the app: Settings → Plan & billing."],
+        ],
+    },
+}
+
+const ICON: Record<string, React.ReactNode> = {
+    lock: (<><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>),
+    device: (<><rect x="2" y="4" width="14" height="11" rx="2" /><rect x="17" y="8" width="5" height="12" rx="1.5" /><path d="M6 19h6" /></>),
+    card: (<><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></>),
+    settings: (<><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></>),
+    chev: (<path d="m9 18 6-6-6-6" />),
+    table: (<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></>),
+}
+const Ic = ({ n, s = 16 }: { n: string; s?: number }) => (
+    <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}>{ICON[n]}</svg>
+)
+
+const CSS = `
+.pb{--ink:#18181B;--ink2:#3F3F46;--muted:#71717A;--sage:#3F7350;--forest:#1F3D2B;--line:#E7E5DF;position:relative;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.pb *{box-sizing:border-box}
+.pb-bands{position:absolute;left:50%;width:100vw;transform:translateX(-50%);top:64px;height:240px;pointer-events:none;z-index:0}
+.pb-card{position:relative;z-index:1;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(24,24,27,.04),0 18px 48px -20px rgba(24,24,27,.18);overflow:hidden}
+.pb-top{display:grid;grid-template-columns:380px 1fr}
+.pb-l{padding:32px;border-right:1px solid var(--line)}
+.pb-r{padding:40px 40px 36px}
+.pb-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pb-name{font:600 22px/1 Archivo,Inter,sans-serif;letter-spacing:-.02em}
+.pb-tog{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:#F6F5F1}
+.pb-tog button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;font:500 13px/1 Inter,sans-serif;color:#57534E;white-space:nowrap}
+.pb-tog button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(24,24,27,.08),0 0 0 1px rgba(24,24,27,.06)}
+.pb-tog button:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.pb-free2{font:600 11px/1 Inter,sans-serif;padding:3px 6px;border-radius:4px;background:#DCEFC4;color:#2F5239}
+.pb-desc{margin:16px 0 0;font:400 15px/1.5 Inter,sans-serif;color:var(--ink2)}
+.pb-price{display:flex;align-items:baseline;gap:8px;margin-top:22px}
+.pb-amt{font:600 56px/1 Archivo,Inter,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.pb-per{font:400 16px/1 Inter,sans-serif;color:var(--muted)}
+.pb-billed{margin:10px 0 0;font:400 14px/1.4 Inter,sans-serif;color:var(--muted)}
+.pb-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px;height:46px;border-radius:8px;background:var(--sage);border:1px solid #2F5239;color:#fff;font:600 15px/1 Inter,sans-serif;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 0 #2F5239,0 2px 6px rgba(29,53,39,.18);transition:background .2s}
+.pb-cta:hover{background:#356546}
+.pb-cta:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+.pb-note{margin:12px 0 0;text-align:center;font:400 13px/1.4 Inter,sans-serif;color:var(--muted)}
+.pb-hl{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+.pb-hl b{font:600 22px/1 Archivo,Inter,sans-serif;letter-spacing:-.02em;color:var(--sage)}
+.pb-hl span{font:500 15px/1 Inter,sans-serif;margin-left:8px;color:var(--ink)}
+.pb-hl p{margin:8px 0 0;font:400 13px/1.45 Inter,sans-serif;color:var(--muted)}
+.pb-feats{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;margin:10px 0 0;padding:0;list-style:none}
+.pb-feats li{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #F0EEE9;font:400 15px/1.35 Inter,sans-serif;color:var(--ink2)}
+.pb-feats li::before{content:"";width:8px;height:8px;border-radius:1px;background:var(--sage);flex:none}
+.pb-bar{display:flex;align-items:center;gap:12px;padding:16px 32px;border-top:1px solid var(--line);background:#FBFAF8;color:var(--ink);text-decoration:none;transition:background .2s}
+.pb-bar:hover{background:#F6F5F1}
+.pb-bar b{font:600 15px/1 Inter,sans-serif}
+.pb-bar span{font:400 13px/1 Inter,sans-serif;color:var(--muted)}
+.pb-bar i{margin-left:auto;color:var(--muted);display:flex}
+.pb-low{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;position:relative;z-index:1}
+.pb-free{position:relative;overflow:hidden;border-radius:12px;padding:30px 32px;background:var(--forest);color:#fff}
+.pb-year{border-radius:12px;padding:30px 32px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(24,24,27,.04),0 12px 32px -18px rgba(24,24,27,.14)}
+.pb-low h3{margin:0;display:flex;align-items:center;gap:12px;font:600 22px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em}
+.pb-low h3::before{content:"";width:9px;height:9px;border-radius:1px;background:#A8DC6B;flex:none}
+.pb-year h3::before{background:var(--sage)}
+.pb-low p{margin:12px 0 0;font:400 16px/1.5 Inter,sans-serif;max-width:470px}
+.pb-free p{color:rgba(255,255,255,.72)}
+.pb-year p{color:var(--ink2)}
+.pb-year mark{background:#DCEFC4;color:#2F5239;padding:1px 5px;border-radius:4px;font-weight:600}
+.pb-link{display:inline-flex;align-items:center;gap:4px;margin-top:22px;font:600 15px/1 Inter,sans-serif;text-decoration:none}
+.pb-free .pb-link{color:#fff}
+.pb-year .pb-link{color:var(--sage)}
+.pb-btn{background:none;border:0;padding:0;cursor:pointer}
+.pb-btn:focus-visible{outline:2px solid var(--sage);outline-offset:3px;border-radius:2px}
+.pb-link:hover{text-decoration:underline;text-underline-offset:3px}
+.pb-steps{position:absolute;right:0;bottom:0;width:96px;height:96px}
+.pb-trust{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:56px}
+.pb-trust div{border-top:1px solid var(--line);padding-top:18px}
+.pb-trust h4{margin:0;display:flex;align-items:center;gap:8px;font:600 15px/1.3 Inter,sans-serif;color:var(--ink)}
+.pb-trust h4 svg{color:var(--sage)}
+.pb-trust p{margin:8px 0 0;font:400 13.5px/1.5 Inter,sans-serif;color:var(--muted)}
+@container pb (max-width: 900px){.pb-top{grid-template-columns:1fr}.pb-l{border-right:0;border-bottom:1px solid var(--line)}.pb-r{padding:28px 32px}.pb-trust{grid-template-columns:1fr 1fr}}
+@container pb (max-width: 600px){.pb-row{flex-wrap:wrap}.pb-l,.pb-r{padding:24px 20px}.pb-hl,.pb-feats,.pb-low,.pb-trust{grid-template-columns:1fr}.pb-hl{gap:18px}.pb-bar{padding:16px 20px}.pb-bar span{display:none}.pb-free,.pb-year{padding:26px 22px}.pb-amt{font-size:48px}.pb-bands{top:40px;height:200px}}
+`
+
+export default function PricingBlock({ appUrl, compareUrl, bands, style }: { appUrl: string; compareUrl: string; bands: boolean; style?: React.CSSProperties }) {
+    const info: any = useLocaleInfo ? useLocaleInfo() : null
+    const code = String(info?.activeLocale?.code || "pl")
+    const t = code.toLowerCase().startsWith("en") ? T.en : T.pl
+    const [yearly, setYearly] = React.useState(false)
+    const B: any = PixelBands
+    return (
+        <div className="pb" style={{ ...style, width: "100%", containerType: "inline-size", containerName: "pb" } as any}>
+            <style dangerouslySetInnerHTML={{ __html: CSS }} />
+            {bands ? (
+                <div className="pb-bands" aria-hidden="true">
+                    <B {...B.defaultProps} bandsTop={0} pixel={6} fade={48} solid={8} grid={false} interactive={false} c5="#3F7350" />
+                </div>
+            ) : null}
+            <div className="pb-card">
+                <div className="pb-top">
+                    <div className="pb-l">
+                        <div className="pb-row">
+                            <span className="pb-name">{t.pro}</span>
+                            <div className="pb-tog" role="group" aria-label={t.monthly + " / " + t.yearly}>
+                                <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>{t.monthly}</button>
+                                <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>
+                                    {t.yearly} <span className="pb-free2">{t.free2}</span>
+                                </button>
+                            </div>
+                        </div>
+                        <p className="pb-desc">{t.proDesc}</p>
+                        <div className="pb-price" aria-live="polite">
+                            <span className="pb-amt">{yearly ? "190 zł" : "19 zł"}</span>
+                            <span className="pb-per">{yearly ? t.perYear : t.perMonth}</span>
+                        </div>
+                        <p className="pb-billed">{yearly ? t.billedY : t.billedM}</p>
+                        <a className="pb-cta" href={appUrl}>{t.cta} <Ic n="chev" s={16} /></a>
+                        <p className="pb-note">{t.ctaNote}</p>
+                    </div>
+                    <div className="pb-r">
+                        <div className="pb-hl">
+                            <div><b>{t.h1n}</b><span>{t.h1t}</span><p>{t.h1s}</p></div>
+                            <div><b>{t.h2n}</b><span>{t.h2t}</span><p>{t.h2s}</p></div>
+                        </div>
+                        <ul className="pb-feats">{t.feats.map((f) => <li key={f}>{f}</li>)}</ul>
+                    </div>
+                </div>
+                <a className="pb-bar" href={compareUrl}>
+                    <Ic n="table" s={18} /> <b>{t.compare}</b> <span>{t.compareSub}</span> <i><Ic n="chev" s={16} /></i>
+                </a>
+            </div>
+            <div className="pb-low">
+                <div className="pb-free">
+                    <h3>{t.freeT}</h3>
+                    <p>{t.freeD}</p>
+                    <a className="pb-link" href={appUrl}>{t.freeCta} <Ic n="chev" s={15} /></a>
+                    <svg className="pb-steps" viewBox="0 0 96 96" aria-hidden="true">
+                        <path d="M96 0h-16v16h-16v16h-16v16h-16v16h-16v16h-16v16h96z" fill="#173022" />
+                    </svg>
+                </div>
+                <div className="pb-year">
+                    <h3>{t.yearT}</h3>
+                    <p>{t.yearD1}<mark>{t.yearHl}</mark>{t.yearD2}</p>
+                    <button type="button" className="pb-link pb-btn" onClick={() => setYearly(true)}>{t.yearCta} <Ic n="chev" s={15} /></button>
+                </div>
+            </div>
+            <div className="pb-trust">
+                {t.trust.map(([ic, h, p]) => (
+                    <div key={h}><h4><Ic n={ic} s={16} />{h}</h4><p>{p}</p></div>
+                ))}
+            </div>
+        </div>
+    )
+}
+
+PricingBlock.displayName = "Pricing Block"
+PricingBlock.defaultProps = { appUrl: "https://rhytm-delta.vercel.app/", compareUrl: "/cennik", bands: true }
+addPropertyControls(PricingBlock, {
+    appUrl: { type: ControlType.String, title: "Link do aplikacji" },
+    compareUrl: { type: ControlType.String, title: "Link do porównania" },
+    bands: { type: ControlType.Boolean, title: "Pikselowe pasy" },
+})

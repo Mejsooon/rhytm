@@ -28,7 +28,7 @@ const TX = {
 }
 
 const CSS = `
-.ms{position:relative;width:100%;height:100%;border-radius:10px;background:#F6F5F1;border:1px solid #ECEAE4;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#18181B;-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.ms{container-type:inline-size;position:relative;width:100%;height:100%;border-radius:10px;background:#F6F5F1;border:1px solid #ECEAE4;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#18181B;-webkit-font-smoothing:antialiased;box-sizing:border-box}
 .ms *{box-sizing:border-box;white-space:nowrap}
 .ms-c{position:absolute;inset:0;display:grid;place-items:center}
 .ms-card{background:#fff;border:1px solid #E7E5DF;border-radius:10px;box-shadow:0 1px 2px rgba(24,24,27,.04),0 10px 24px -14px rgba(24,24,27,.22)}
@@ -96,6 +96,7 @@ const CSS = `
 .ms-sw2 i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .35s cubic-bezier(.2,.7,.1,1)}
 .ms-sw2.on2{background:#3F7350}
 .ms-sw2.on2 i{transform:translateX(12px)}
+@container (max-width:300px){.ms-streak em{display:none}.ms-inp{width:92%;padding:0 8px;font-size:11px}.ms-chip{font-size:9.5px;padding:3px 6px}.ms-hab{left:10px;right:10px;font-size:11px}.ms-hab em{font-size:9.5px}}
 @media (prefers-reduced-motion: reduce){.ms *{animation:none!important;transition:none!important}}
 `
 

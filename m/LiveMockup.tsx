@@ -1,0 +1,91 @@
+import * as React from "react"
+import { addPropertyControls, ControlType } from "framer"
+import { DcFrame } from "./DcFrame.tsx"
+import { FILES } from "./RhytmScreens.ts"
+
+/**
+ * LiveMockup — działająca makieta aplikacji rhytm, 1:1 z artefaktem Rhytm Design.
+ * To oryginalne pliki .dc.html (markup, CSS i logika) uruchomione w iframe o szerokości projektu 1440 px,
+ * więc działa wszystko jak w makietach: kliknięcia, hover (np. dni na heatmapie), przełączniki, popovery,
+ * a linki w pasku bocznym przełączają ekrany (Dziś, Kalendarz, Sport, Nawyki i sen, Subskrypcje).
+ * Tekst rysuje przeglądarka, więc jest ostry jak reszta strony. Makieta ładuje się, gdy zbliża się do ekranu.
+ * Wycinek ustawiasz w pikselach projektu: X, Y, szerokość i wysokość widoku.
+ *
+ * @framerSupportedLayoutWidth fixed
+ * @framerSupportedLayoutHeight auto
+ * @framerIntrinsicWidth 1116
+ */
+const SCREENS: Record<string, { file: string; h: number }> = {
+    today: { file: "CMToday", h: 1320 },
+    calendar: { file: "CMCalendar", h: 1060 },
+    sport: { file: "CMSport", h: 1960 },
+    habits: { file: "CMHabits", h: 1700 },
+    subs: { file: "CMSubs", h: 2000 },
+    quickadd: { file: "CMQuickAdd", h: 1320 },
+}
+const DESIGN_W = 1440
+
+interface Props { screen: string; x: number; y: number; viewW: number; viewH: number; radius: number; border: boolean; background: string; alt: string; interactive: boolean; nav: boolean; style?: React.CSSProperties }
+
+export default function LiveMockup(props: Props) {
+    const { screen, x, y, viewW, viewH, radius, border, background, alt, interactive, nav, style } = props
+    const sc = SCREENS[screen] || SCREENS.today
+    const wrap = React.useRef<HTMLDivElement>(null)
+    const [W, setW] = React.useState(0)
+    const [near, setNear] = React.useState(false)
+
+    React.useLayoutEffect(() => {
+        const el = wrap.current
+        if (!el) return
+        setW(el.getBoundingClientRect().width)
+        const ro = new ResizeObserver((es) => setW(es[0].contentRect.width))
+        ro.observe(el)
+        return () => ro.disconnect()
+    }, [])
+
+    React.useEffect(() => {
+        const el = wrap.current
+        if (!el || near) return
+        if (typeof IntersectionObserver === "undefined") return setNear(true)
+        const io = new IntersectionObserver((es) => es[0].isIntersecting && setNear(true), { rootMargin: "800px 0px" })
+        io.observe(el)
+        return () => io.disconnect()
+    }, [near])
+
+    const vw = Math.max(1, viewW || DESIGN_W)
+    const vh = Math.max(1, viewH || sc.h)
+    const s = W / vw
+    // wysokość ramki: cały ekran albo co najmniej wycinek
+    const frameH = Math.max(sc.h, Math.ceil(y + vh))
+    return (
+        <div
+            ref={wrap}
+            role="group"
+            aria-label={alt || undefined}
+            style={{ ...style, position: "relative", width: "100%", aspectRatio: vw + " / " + vh, height: "auto", overflow: "hidden", borderRadius: radius, background, border: border ? "1px solid #E4E4E7" : "none", boxSizing: "border-box", isolation: "isolate" }}
+        >
+            <div
+                style={{ position: "absolute", left: 0, top: 0, width: DESIGN_W, height: frameH, transformOrigin: "0 0", transform: "scale(" + s + ") translate(" + -x + "px," + -y + "px)", visibility: W ? "visible" : "hidden", pointerEvents: interactive ? "auto" : "none" }}
+            >
+                {near ? <DcFrame files={FILES} screen={sc.file} width={DESIGN_W} height={frameH} allowNav={nav} /> : null}
+            </div>
+        </div>
+    )
+}
+
+LiveMockup.displayName = "Live Mockup"
+LiveMockup.defaultProps = { screen: "today", x: 0, y: 0, viewW: 1440, viewH: 900, radius: 14, border: true, background: "#FAFAFA", alt: "", interactive: true, nav: true }
+
+addPropertyControls(LiveMockup, {
+    screen: { type: ControlType.Enum, title: "Ekran", options: ["today", "calendar", "sport", "habits", "subs", "quickadd"], optionTitles: ["Dziś", "Kalendarz", "Sport", "Nawyki i sen", "Subskrypcje", "Szybkie dodawanie"] },
+    x: { type: ControlType.Number, title: "X", min: 0, max: 1440, step: 1 },
+    y: { type: ControlType.Number, title: "Y", min: 0, max: 2000, step: 1 },
+    viewW: { type: ControlType.Number, title: "Szer. widoku", min: 100, max: 1440, step: 1 },
+    viewH: { type: ControlType.Number, title: "Wys. widoku", min: 50, max: 2000, step: 1 },
+    radius: { type: ControlType.Number, title: "Promień", min: 0, max: 32, step: 1 },
+    border: { type: ControlType.Boolean, title: "Ramka" },
+    background: { type: ControlType.Color, title: "Tło" },
+    alt: { type: ControlType.String, title: "Opis (alt)" },
+    interactive: { type: ControlType.Boolean, title: "Klikalna" },
+    nav: { type: ControlType.Boolean, title: "Przełączanie ekranów", description: "Linki w pasku bocznym makiety zmieniają ekran." },
+})

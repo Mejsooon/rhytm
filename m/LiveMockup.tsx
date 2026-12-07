@@ -25,10 +25,24 @@ const SCREENS: Record<string, { file: string; h: number }> = {
 }
 const DESIGN_W = 1440
 
-interface Props { screen: string; x: number; y: number; viewW: number; viewH: number; radius: number; border: boolean; background: string; alt: string; interactive: boolean; nav: boolean; style?: React.CSSProperties }
+// Startowy stan wycinka: przycisk w makiecie, który klikamy po załadowaniu (np. otwarte okno „Nowy blok”).
+const ACTIONS: Record<string, (d: Document) => HTMLElement | null | undefined> = {
+    new: (d) => [...d.querySelectorAll<HTMLElement>(".demo button")].find((b) => b.innerText.trim() === "Nowy blok"),
+    recurring: (d) => [...d.querySelectorAll<HTMLElement>(".demo button")].find((b) => b.innerText.includes("cyklicznego")),
+    category: (d) => [...d.querySelectorAll<HTMLElement>(".demo button")].find((b) => b.innerText.includes("kategoria")),
+    renewal: (d) => [...d.querySelectorAll<HTMLElement>(".demo button")].find((b) => b.innerText.includes("Odnowienie")),
+    remove: (d) => [...d.querySelectorAll<HTMLElement>(".demo button")].find((b) => b.innerText.includes("Usuń")),
+    run: (d) => [...d.querySelectorAll<HTMLElement>("button")].find((b) => (b.getAttribute("aria-label") || b.innerText).startsWith("Bieg 10 km")),
+    day: (d) => [...d.querySelectorAll<HTMLElement>("button")].find((b) => b.innerText.trim() === "Dzień"),
+    month: (d) => [...d.querySelectorAll<HTMLElement>("button")].find((b) => b.innerText.trim() === "Miesiąc"),
+    agenda: (d) => [...d.querySelectorAll<HTMLElement>("button")].find((b) => b.innerText.trim() === "Agenda"),
+}
+const OVERLAY = ".dlg,.popv,[role=dialog]"
+
+interface Props { screen: string; x: number; y: number; viewW: number; viewH: number; radius: number; border: boolean; background: string; alt: string; interactive: boolean; nav: boolean; action?: string; style?: React.CSSProperties }
 
 export default function LiveMockup(props: Props) {
-    const { screen, x, y, viewW, viewH, radius, border, background, alt, interactive, nav, style } = props
+    const { screen, x, y, viewW, viewH, radius, border, background, alt, interactive, nav, action, style } = props
     const sc = SCREENS[screen] || SCREENS.today
     const wrap = React.useRef<HTMLDivElement>(null)
     const [W, setW] = React.useState(0)
@@ -52,6 +66,29 @@ export default function LiveMockup(props: Props) {
         return () => io.disconnect()
     }, [near])
 
+    const fire = React.useCallback((onlyIfClosed: boolean) => {
+        const fn = action && ACTIONS[action]
+        if (!fn) return true
+        const f = wrap.current?.querySelector("iframe") as HTMLIFrameElement | null
+        const d = f?.contentDocument
+        if (!d || !d.body) return false
+        if (onlyIfClosed && [...d.querySelectorAll<HTMLElement>(OVERLAY)].some((e) => e.offsetWidth > 40)) return true
+        const b = fn(d)
+        if (!b) return false
+        b.click()
+        return true
+    }, [action])
+
+    React.useEffect(() => {
+        if (!near || !action || action === "none") return
+        let n = 0
+        const t = setInterval(() => {
+            n++
+            if (fire(false) || n > 60) clearInterval(t)
+        }, 150)
+        return () => clearInterval(t)
+    }, [near, action, fire])
+
     const vw = Math.max(1, viewW || DESIGN_W)
     const vh = Math.max(1, viewH || sc.h)
     const s = W / vw
@@ -62,6 +99,7 @@ export default function LiveMockup(props: Props) {
             ref={wrap}
             role="group"
             aria-label={alt || undefined}
+            onMouseLeave={action && action !== "none" && action !== "day" && action !== "month" && action !== "agenda" ? () => setTimeout(() => fire(true), 500) : undefined}
             style={{ ...style, position: "relative", width: "100%", aspectRatio: vw + " / " + vh, height: "auto", overflow: "hidden", borderRadius: radius, background, border: border ? "1px solid #E4E4E7" : "none", boxSizing: "border-box", isolation: "isolate" }}
         >
             <div
@@ -74,7 +112,7 @@ export default function LiveMockup(props: Props) {
 }
 
 LiveMockup.displayName = "Live Mockup"
-LiveMockup.defaultProps = { screen: "today", x: 0, y: 0, viewW: 1440, viewH: 900, radius: 14, border: true, background: "#FAFAFA", alt: "", interactive: true, nav: true }
+LiveMockup.defaultProps = { screen: "today", x: 0, y: 0, viewW: 1440, viewH: 900, radius: 14, border: true, background: "#FAFAFA", alt: "", interactive: true, nav: true, action: "none" }
 
 addPropertyControls(LiveMockup, {
     screen: { type: ControlType.Enum, title: "Ekran", options: ["today", "calendar", "sport", "habits", "subs", "quickadd"], optionTitles: ["Dziś", "Kalendarz", "Sport", "Nawyki i sen", "Subskrypcje", "Szybkie dodawanie"] },
@@ -88,4 +126,5 @@ addPropertyControls(LiveMockup, {
     alt: { type: ControlType.String, title: "Opis (alt)" },
     interactive: { type: ControlType.Boolean, title: "Klikalna" },
     nav: { type: ControlType.Boolean, title: "Przełączanie ekranów", description: "Linki w pasku bocznym makiety zmieniają ekran." },
+    action: { type: ControlType.Enum, title: "Stan startowy", options: ["none", "new", "recurring", "category", "renewal", "remove", "run", "day", "month", "agenda"], optionTitles: ["Brak", "Okno: nowy blok", "Okno: zmiana cyklicznego", "Okno: nowa kategoria", "Popover: odnowienie", "Popover: usuń blok", "Popover: Bieg 10 km", "Widok: dzień", "Widok: miesiąc", "Widok: agenda"] },
 })

@@ -29,7 +29,7 @@ const TX = {
 
 const CSS = `
 .ms{position:relative;width:100%;height:100%;border-radius:10px;background:#F6F5F1;border:1px solid #ECEAE4;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#18181B;-webkit-font-smoothing:antialiased;box-sizing:border-box}
-.ms *{box-sizing:border-box}
+.ms *{box-sizing:border-box;white-space:nowrap}
 .ms-c{position:absolute;inset:0;display:grid;place-items:center}
 .ms-card{background:#fff;border:1px solid #E7E5DF;border-radius:10px;box-shadow:0 1px 2px rgba(24,24,27,.04),0 10px 24px -14px rgba(24,24,27,.22)}
 .ms-mono{font:500 10px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase}

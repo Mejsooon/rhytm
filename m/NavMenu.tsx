@@ -26,6 +26,9 @@ const CSS = `
 .nm-p::before{content:"";position:absolute;left:0;right:0;top:-14px;height:14px}
 .nm-box{width:max-content;max-width:calc(100vw - 32px);background:#fff;border:1px solid #E7E5DF;border-radius:14px;box-shadow:0 1px 2px rgba(24,24,27,.04),0 16px 40px -12px rgba(24,24,27,.18);overflow:hidden}
 .nm-cols{display:grid;grid-template-columns:repeat(3,minmax(0,auto));gap:8px;padding:14px 14px 10px}
+.nm-col{opacity:0;transform:translateY(6px);filter:blur(2px);transition:opacity .3s cubic-bezier(.16,1,.3,1),transform .4s cubic-bezier(.16,1,.3,1),filter .3s}
+.nm-p.on .nm-col{opacity:1;transform:none;filter:none}
+.nm-p.off .nm-col{transition-duration:.12s;transition-delay:0s!important}
 .nm-h{padding:4px 10px 8px;font:500 12px/1 Inter,sans-serif;color:#78716C}
 .nm-i{position:relative;display:flex;align-items:flex-start;gap:11px;padding:8px 10px;border-radius:9px;text-decoration:none;color:#18181B;min-width:214px;transition:background .16s}
 a.nm-i:hover,a.nm-i:focus-visible{background:#F6F5F1;outline:none}
@@ -43,7 +46,7 @@ a.nm-i:hover .ic{color:#3F7350}
 .nm-f a:hover{color:#3F7350}
 .nm-f a span{display:inline-block;transition:transform .2s}
 .nm-f a:hover span{transform:translateX(3px)}
-@media (prefers-reduced-motion: reduce){.nm-p,.nm-t svg{transition:none!important}}
+@media (prefers-reduced-motion: reduce){.nm-p,.nm-t svg,.nm-col{transition:none!important;transform:none!important;filter:none!important}}
 `
 
 const P = (d: string) => <path d={d} />
@@ -184,7 +187,7 @@ export default function NavMenu({ appUrl, style }: { appUrl: string; style?: Rea
             <div className="nm-box" role="menu" aria-label={en ? "Features" : "Funkcje"}>
                 <div className="nm-cols">
                     {COLS.map((c, ci) => (
-                        <div key={ci}>
+                        <div key={ci} className="nm-col" style={{ transitionDelay: open ? 40 + ci * 70 + "ms" : "0ms" }}>
                             <div className="nm-h">{c.h[L]}</div>
                             {c.items.map((it, ii) =>
                                 it.href ? (
@@ -210,7 +213,7 @@ export default function NavMenu({ appUrl, style }: { appUrl: string; style?: Rea
                         </div>
                     ))}
                 </div>
-                <div className="nm-f">
+                <div className="nm-f nm-col" style={{ transitionDelay: open ? 40 + COLS.length * 70 + "ms" : "0ms" }}>
                     <span>{en ? "Everything in one app, free to start." : "Wszystko w jednej aplikacji, za darmo na start."}</span>
                     <a href={appUrl} tabIndex={open ? 0 : -1}>
                         {en ? "Start free " : "Zacznij za darmo "}

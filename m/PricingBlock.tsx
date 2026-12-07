@@ -80,6 +80,12 @@ const CSS = `
 .pb-desc{margin:16px 0 0;font:400 15px/1.5 Inter,sans-serif;color:var(--ink2)}
 .pb-price{display:flex;align-items:baseline;gap:8px;margin-top:22px}
 .pb-amt{font:600 56px/1 Archivo,Inter,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.pb-amt{display:inline-block;min-width:3.2ch;transform-origin:left bottom}
+.pb-amt[data-pulse]{animation:pbPop .7s cubic-bezier(.2,.7,.1,1)}
+@keyframes pbPop{0%{transform:scale(.96);filter:blur(1px)}55%{transform:scale(1.03);filter:blur(0)}100%{transform:scale(1)}}
+.pb-swap{animation:pbIn .45s cubic-bezier(.2,.7,.1,1)}
+@keyframes pbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.pb-amt[data-pulse],.pb-swap{animation:none}}
 .pb-per{font:400 16px/1 Inter,sans-serif;color:var(--muted)}
 .pb-billed{margin:10px 0 0;font:400 14px/1.4 Inter,sans-serif;color:var(--muted)}
 .pb-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px;height:46px;border-radius:8px;background:var(--sage);border:1px solid #2F5239;color:#fff;font:600 15px/1 Inter,sans-serif;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 0 #2F5239,0 2px 6px rgba(29,53,39,.18);transition:background .2s}
@@ -124,12 +130,43 @@ const CSS = `
 @container pb (max-width: 600px){.pb-row{flex-wrap:wrap}.pb-l,.pb-r{padding:24px 20px}.pb-hl,.pb-feats,.pb-low,.pb-trust{grid-template-columns:1fr}.pb-hl{gap:18px}.pb-bar{padding:16px 20px}.pb-bar span{display:none}.pb-free,.pb-year{padding:26px 22px}.pb-amt{font-size:48px}.pb-bands{top:40px;height:200px}}
 `
 
+// liczba płynnie „dojeżdża” do nowej wartości (ease-out), z lekkim podbiciem skali na końcu
+function useCountTo(target: number, ms = 700) {
+    const [v, setV] = React.useState(target)
+    const from = React.useRef(target)
+    React.useEffect(() => {
+        const reduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        const start = from.current
+        if (reduced || start === target) {
+            from.current = target
+            setV(target)
+            return
+        }
+        let raf = 0
+        const t0 = performance.now()
+        const tick = (now: number) => {
+            const k = Math.min(1, (now - t0) / ms)
+            const e = 1 - Math.pow(1 - k, 4)
+            const cur = start + (target - start) * e
+            from.current = cur
+            setV(cur)
+            if (k < 1) raf = requestAnimationFrame(tick)
+        }
+        raf = requestAnimationFrame(tick)
+        return () => cancelAnimationFrame(raf)
+    }, [target, ms])
+    return v
+}
+
 export default function PricingBlock({ appUrl, compareUrl, bands, style }: { appUrl: string; compareUrl: string; bands: boolean; style?: React.CSSProperties }) {
     const info: any = useLocaleInfo ? useLocaleInfo() : null
     const code = String(info?.activeLocale?.code || "pl")
     const t = code.toLowerCase().startsWith("en") ? T.en : T.pl
     const [yearly, setYearly] = React.useState(false)
     const B: any = PixelBands
+    const price = useCountTo(yearly ? 190 : 19)
+    const [pulse, setPulse] = React.useState(0)
+    React.useEffect(() => setPulse((p) => p + 1), [yearly])
     return (
         <div className="pb" style={{ ...style, width: "100%", containerType: "inline-size", containerName: "pb" } as any}>
             <style dangerouslySetInnerHTML={{ __html: CSS }} />
@@ -152,10 +189,10 @@ export default function PricingBlock({ appUrl, compareUrl, bands, style }: { app
                         </div>
                         <p className="pb-desc">{t.proDesc}</p>
                         <div className="pb-price" aria-live="polite">
-                            <span className="pb-amt">{yearly ? "190 zł" : "19 zł"}</span>
-                            <span className="pb-per">{yearly ? t.perYear : t.perMonth}</span>
+                            <span className="pb-amt" key={"a" + pulse} data-pulse={pulse > 1 ? "1" : undefined}>{Math.round(price)} zł</span>
+                            <span className="pb-per pb-swap" key={"p" + pulse}>{yearly ? t.perYear : t.perMonth}</span>
                         </div>
-                        <p className="pb-billed">{yearly ? t.billedY : t.billedM}</p>
+                        <p className="pb-billed pb-swap" key={"b" + pulse}>{yearly ? t.billedY : t.billedM}</p>
                         <a className="pb-cta" href={appUrl}>{t.cta} <Ic n="chev" s={16} /></a>
                         <p className="pb-note">{t.ctaNote}</p>
                     </div>

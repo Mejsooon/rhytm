@@ -43,10 +43,10 @@ const CSS = `
 .ts-btn.g{border-color:transparent;background:transparent;color:#52525B}
 .ts-btn.dn{transform:scale(.95)}
 .ts-sug{display:flex;gap:6px;margin-top:8px;padding:6px 8px;border-radius:7px;background:#FDF5DD;font:500 9.5px/1.35 Inter,sans-serif;color:#7A5B12}
-.ts-xf{position:relative}
+.ts-xf{position:relative;display:grid}
+.ts-xf>div{grid-area:1/1;min-width:0}
 .ts-xf>div{transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
 .ts-xf>div.hid{opacity:0;transform:translateY(6px);pointer-events:none}
-.ts-xf>div.ab{position:absolute;left:0;right:0;top:0}
 .ts-cur{position:absolute;width:16px;height:16px;z-index:5;transition:left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1),transform .15s,opacity .3s;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .ts-cur.dn{transform:scale(.85)}
 .ts-toast{position:absolute;left:50%;bottom:12px;transform:translate(-50%,170%);display:flex;align-items:center;gap:10px;padding:7px 10px 7px 12px;border-radius:9px;background:#18181B;color:#fff;font:500 10px/1 Inter,sans-serif;white-space:nowrap;transition:transform .5s cubic-bezier(.2,.9,.2,1.15);z-index:6}
@@ -79,10 +79,11 @@ const CSS = `
 .ts-wseg i{position:absolute;top:2px;bottom:2px;width:64px;border-radius:5px;background:#F6F5F1;transition:left .4s cubic-bezier(.2,.8,.2,1)}
 .ts-big{font:600 15px/1.2 Inter,sans-serif;margin-top:10px;letter-spacing:-.01em}
 .ts-chart{position:absolute;left:16px;right:16px;bottom:12px;height:58%;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end}
-.ts-col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.ts-col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;min-width:0}
+.ts-colb{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:0}
 .ts-col b{font:600 8.5px/1 Inter,sans-serif;color:#E8F1EA;font-variant-numeric:tabular-nums}
 .ts-col em{font:500 8px/1 Inter,sans-serif;font-style:normal;color:#8FAF98;white-space:nowrap}
-.ts-stk{width:72%;max-width:30px;display:flex;flex-direction:column-reverse;border-radius:5px;overflow:hidden}
+.ts-stk{width:72%;max-width:30px;display:flex;flex-direction:column;border-radius:5px;overflow:hidden;transition:height .6s cubic-bezier(.2,.8,.2,1)}
 .ts-stk p{margin:0;transition:height .6s cubic-bezier(.2,.8,.2,1)}
 .ts-stk.fu{opacity:.55}
 .ts-stk.td{box-shadow:0 0 0 1.5px #F0CF72}
@@ -115,7 +116,7 @@ const TXT = {
         teraz: "Teraz", end: "do końca dnia", trwa: "Trwa · zostało", min: "min", bieg: "Bieg 10 km", bmeta: "16:00–17:00 · Sport · tempo celu 5:30/km",
         t1: "Rozgrzewka 10 min", t2: "8 km w tempie 5:30", t3: "Rozciąganie po biegu", fin: "Zakończ", skip: "Pomiń",
         ask: "Jak poszło? · skończył się o 17:00", sug: "Sugestia: zrobiony. 2 z 3 zadań odhaczone.", ok: "Zrobione", no: "Niezrobione", later: "Później",
-        next: "Dalej dziś", nauka: "Nauka do kolokwium", nmeta: "18:30–20:00 · 0/4 zadań", za: "za 1 h 25 min", saved: "Bieg 10 km — zrobione", undo: "Cofnij",
+        next: "Dalej dziś", nauka: "Nauka do kolokwium", nmeta: "18:30–20:00 · 0/4 zadań", za: "za 1 h 25 min", czyt: "Czytanie", cmeta: "21:30–22:00 · nawyk „Czytanie”", wiecz: "wieczór", saved: "Bieg 10 km — zrobione", undo: "Cofnij",
         sumT: "Podsumuj dzień", sumS: "2 bloki z dziś i wczoraj czekają na decyzję", wyk: "Wykład — Systemy operacyjne", wmeta: "dziś 13:00–14:30", mat: "Matematyka — ćwiczenia", mmeta: "wczoraj 08:00–10:00 · 1/3 zadań",
         seg: ["Zrobione", "Niezrobione", "Przenieś"], na: "Na", slot: "Jutro, śr 18.11 · 11:00–13:00", slotM: "pierwsze wolne 2 h", rest: "Resztę oznacz jako zrobione", save: "Zapisz (2)", sumDone: "Zapisano podsumowanie: 1 zrobione, 1 przeniesione",
         rytm: "rytm", thisW: "Ten tydzień", prevW: "Poprzedni", rng: ["tydzień 16–22 lis", "tydzień 9–15 lis"], wT: ["2 z 6 bloków za Tobą", "Zeszły tydzień: 30,5 h w blokach"],
@@ -127,7 +128,7 @@ const TXT = {
         teraz: "Now", end: "until end of day", trwa: "Now · left", min: "min", bieg: "10 km run", bmeta: "4:00–5:00 PM · Sport · target pace 5:30/km",
         t1: "10 min warm-up", t2: "8 km at 5:30 pace", t3: "Stretch after the run", fin: "Finish", skip: "Skip",
         ask: "How did it go? · ended at 5:00 PM", sug: "Suggestion: done. 2 of 3 tasks checked.", ok: "Done", no: "Not done", later: "Later",
-        next: "Next today", nauka: "Exam prep", nmeta: "6:30–8:00 PM · 0/4 tasks", za: "in 1 h 25 min", saved: "10 km run — done", undo: "Undo",
+        next: "Next today", nauka: "Exam prep", nmeta: "6:30–8:00 PM · 0/4 tasks", za: "in 1 h 25 min", czyt: "Reading", cmeta: "9:30–10:00 PM · habit “Reading”", wiecz: "evening", saved: "10 km run — done", undo: "Undo",
         sumT: "Wrap up the day", sumS: "2 blocks from today and yesterday need a decision", wyk: "Lecture — Operating systems", wmeta: "today 1:00–2:30 PM", mat: "Math — exercises", mmeta: "yesterday 8:00–10:00 AM · 1/3 tasks",
         seg: ["Done", "Not done", "Move"], na: "To", slot: "Tomorrow, Wed 11/18 · 11:00 AM–1:00 PM", slotM: "first free 2 h", rest: "Mark the rest as done", save: "Save (2)", sumDone: "Wrap-up saved: 1 done, 1 moved",
         rytm: "rhythm", thisW: "This week", prevW: "Previous", rng: ["week Nov 16–22", "week Nov 9–15"], wT: ["2 of 6 blocks behind you", "Last week: 30.5 h in blocks"],
@@ -235,16 +236,23 @@ export default function TodayScene({ scene, style }: { scene: keyof typeof PLANS
                             <div className={"ts-box" + (ask ? " ask" : "")}>
                                 <div className="ts-xf">
                                     <div className={"ts-k" + (ask ? " hid" : "")} style={{ display: "flex" }}><i />{T.trwa} 2 {T.min}</div>
-                                    <div className={"ts-k ab" + (ask ? "" : " hid")} style={{ display: "flex", color: "#7A5B12" }}><i />{T.ask}</div>
+                                    <div className={"ts-k" + (ask ? "" : " hid")} style={{ display: "flex", color: "#7A5B12" }}><i />{T.ask}</div>
                                 </div>
                                 <div className="ts-ttl">{T.bieg}</div>
                                 <div className="ts-sub">{T.bmeta}</div>
                                 <div className="ts-xf">
                                     <div className={ask ? "hid" : ""}>
                                         <div className="ts-bar"><i style={{ width: "96%" }} /></div>
-                                        <div className="ts-btns"><span className="ts-btn p"><Check />{T.fin}</span><span className="ts-btn">{T.skip}</span></div>
+                                        <div style={{ marginTop: 6 }}>
+                                            {[T.t1, T.t2, T.t3].map((t, i) => (
+                                                <div key={i} className={"ts-task" + (i < 2 ? " done" : "")}>
+                                                    <span className="ts-cb"><Check /></span>
+                                                    <span>{t}</span>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
-                                    <div className={"ab" + (ask ? "" : " hid")}>
+                                    <div className={ask ? "" : "hid"}>
                                         <div className="ts-sug">☆ {T.sug}</div>
                                         <div className="ts-btns">
                                             <span className={"ts-btn p" + (k === 3 ? " dn" : "")}><Check />{T.ok}</span>
@@ -255,12 +263,22 @@ export default function TodayScene({ scene, style }: { scene: keyof typeof PLANS
                                 </div>
                             </div>
                         </div>
-                        <div className={"ab" + (after ? "" : " hid")} style={{ paddingTop: 10 }}>
+                        <div className={after ? "" : "hid"} style={{ paddingTop: 10 }}>
                             <div style={{ font: "500 9.5px/1 Inter,sans-serif", color: "#71717A" }}>{T.next}</div>
                             <div className="ts-row" style={{ borderTop: 0, marginTop: 4 }}>
                                 <span className="ts-ic">St</span>
                                 <span className="tx">{T.nauka}<span className="m">{T.nmeta}</span></span>
                                 <span className="ts-pill">{T.za}</span>
+                            </div>
+                            <div className="ts-row">
+                                <span className="ts-ic do">Do</span>
+                                <span className="tx">{T.czyt}<span className="m">{T.cmeta}</span></span>
+                                <span className="ts-pill" style={{ background: "#F1F0EC", color: "#52525B" }}>{T.wiecz}</span>
+                            </div>
+                            <div className="ts-row">
+                                <span className="ts-ic">St</span>
+                                <span className="tx">{T.wyk}<span className="m">{T.cw}</span></span>
+                                <span className="ts-ib"><Check c="#3F7350" /></span>
                             </div>
                         </div>
                     </div>
@@ -331,10 +349,11 @@ export default function TodayScene({ scene, style }: { scene: keyof typeof PLANS
                         const fu = p === 0 && i > 1
                         return (
                             <div key={i} className="ts-col">
-                                <b>{tot ? String(Math.round(tot * 10) / 10).replace(".", en ? "." : ",") : "–"}</b>
-                                <div className={"ts-stk" + (fu ? " fu" : "") + (p === 0 && i === 1 ? " td" : "")} style={{ height: "100%" }}>
-                                    <div style={{ flex: 1 }} />
-                                    {d.map((v, j) => <p key={j} style={{ height: (v / MAX) * 100 + "%", background: COLS[j] }} />)}
+                                <div className="ts-colb">
+                                    <b>{tot ? String(Math.round(tot * 10) / 10).replace(".", en ? "." : ",") : "–"}</b>
+                                    <div className={"ts-stk" + (fu ? " fu" : "") + (p === 0 && i === 1 ? " td" : "")} style={{ height: (tot / MAX) * 100 + "%" }}>
+                                        {[3, 2, 1, 0].map((j) => <p key={j} style={{ height: tot ? (d[j] / tot) * 100 + "%" : 0, background: COLS[j] }} />)}
+                                    </div>
                                 </div>
                                 <em>{T.lbl[p][i]}</em>
                             </div>

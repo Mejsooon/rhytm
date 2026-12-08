@@ -26,6 +26,9 @@ interface Props {
     idle: boolean
     anchor: string
     fade: number
+    pulse: boolean
+    pulseEvery: number
+    density: number
     style?: React.CSSProperties
 }
 
@@ -44,7 +47,7 @@ function toRgb(c: string): [number, number, number] {
 }
 
 export default function CalmGrid(props: Props) {
-    const { cell, gap, radius, lineColor, color, accent, reach, idle, anchor, fade, style } = props
+    const { cell, gap, radius, lineColor, color, accent, reach, idle, anchor, fade, pulse, pulseEvery, density, style } = props
     const wrap = React.useRef<HTMLDivElement>(null)
     const cv = React.useRef<HTMLCanvasElement>(null)
 
@@ -65,6 +68,9 @@ export default function CalmGrid(props: Props) {
         let mx = -9999, my = -9999, moved = false
         let raf = 0, running = false, lastIdle = 0
         let anchorEl: HTMLElement | null = null
+        let pulseStart = 0
+        const PULSE_MS = 2200
+        let rowSeed = new Float32Array(0)
 
         const findAnchor = () => {
             if (!anchor) return null
@@ -117,6 +123,8 @@ export default function CalmGrid(props: Props) {
             }
             cx = Float32Array.from(xs); cy = Float32Array.from(ys); fa = Float32Array.from(fs)
             hot = new Float32Array(cx.length); soft = new Float32Array(cx.length)
+            // stała „losowość” na rząd, żeby fala nie była idealnie prosta
+            rowSeed = Float32Array.from(ys, (y) => Math.abs((Math.sin(y * 12.9898) * 43758.5453) % 1))
             draw()
         }
 
@@ -170,17 +178,33 @@ export default function CalmGrid(props: Props) {
                     if (v > hot[k]) hot[k] = v
                 }
             }
-            if (idle && cx.length && now - lastIdle > 1100) {
+            // losowe pola: im większa gęstość, tym częściej i więcej
+            const idleGap = 1100 / Math.max(0.2, density)
+            if (idle && cx.length && now - lastIdle > idleGap) {
                 lastIdle = now
-                const n = 1 + ((Math.random() * 3) | 0)
-                for (let q = 0; q < n; q++) soft[(Math.random() * cx.length) | 0] = 0.35 + Math.random() * 0.5
+                const n = 1 + ((Math.random() * (2 + density * 2)) | 0)
+                for (let q = 0; q < n; q++) soft[(Math.random() * cx.length) | 0] = 0.45 + Math.random() * 0.5
+            }
+            // puls rytmu: fala przechodzi od lewej do prawej przez całą szerokość
+            if (pulse && cx.length) {
+                if (!pulseStart || now - pulseStart > pulseEvery * 1000) pulseStart = now
+                const p = (now - pulseStart) / PULSE_MS
+                if (p <= 1) {
+                    const front = -80 + p * (W + 160)
+                    for (let k = 0; k < cx.length; k++) {
+                        const d = Math.abs(cx[k] + cell / 2 - front)
+                        if (d > 46) continue
+                        const v = (1 - d / 46) * (0.55 + 0.35 * rowSeed[k])
+                        if (v > soft[k]) soft[k] = v
+                    }
+                }
             }
             for (let k = 0; k < hot.length; k++) {
                 hot[k] *= 0.95
                 soft[k] *= 0.985
             }
             const active = draw()
-            if (active || idle) raf = requestAnimationFrame(tick)
+            if (active || idle || pulse) raf = requestAnimationFrame(tick)
             else running = false
         }
 
@@ -225,7 +249,7 @@ export default function CalmGrid(props: Props) {
             io && io.disconnect()
             window.removeEventListener("pointermove", onMove)
         }
-    }, [cell, gap, radius, lineColor, color, accent, reach, idle, anchor, fade])
+    }, [cell, gap, radius, lineColor, color, accent, reach, idle, anchor, fade, pulse, pulseEvery, density])
 
     return (
         <div ref={wrap} aria-hidden="true" style={{ ...style, position: "relative", width: "100%", height: "100%", overflow: "hidden", pointerEvents: "none" }}>
@@ -235,7 +259,7 @@ export default function CalmGrid(props: Props) {
 }
 
 CalmGrid.displayName = "Calm Grid"
-CalmGrid.defaultProps = { cell: 22, gap: 6, radius: 5, lineColor: "rgba(24,24,27,0.06)", color: "#86CFA0", accent: "#3F7350", reach: 150, idle: true, anchor: "Window", fade: 120 }
+CalmGrid.defaultProps = { cell: 22, gap: 6, radius: 5, lineColor: "rgba(24,24,27,0.06)", color: "#86CFA0", accent: "#3F7350", reach: 150, idle: true, anchor: "Window", fade: 120, pulse: true, pulseEvery: 2.8, density: 2.5 }
 
 addPropertyControls(CalmGrid, {
     anchor: { type: ControlType.String, title: "Obok warstwy", placeholder: "np. Window", description: "Siatka po bokach tej warstwy i na jej wysokości. Puste = cała sekcja." },
@@ -247,5 +271,8 @@ addPropertyControls(CalmGrid, {
     accent: { type: ControlType.Color, title: "Akcent" },
     reach: { type: ControlType.Number, title: "Zasięg kursora", min: 40, max: 400, step: 10, unit: "px" },
     idle: { type: ControlType.Boolean, title: "Losowe pola" },
+    density: { type: ControlType.Number, title: "Gęstość pól", min: 0.2, max: 6, step: 0.1, hidden: (p: any) => !p.idle },
+    pulse: { type: ControlType.Boolean, title: "Puls rytmu" },
+    pulseEvery: { type: ControlType.Number, title: "Puls co", min: 1, max: 10, step: 0.1, unit: "s", hidden: (p: any) => !p.pulse },
     fade: { type: ControlType.Number, title: "Wygaszenie końców", min: 0, max: 400, step: 10, unit: "px" },
 })

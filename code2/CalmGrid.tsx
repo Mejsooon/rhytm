@@ -2,10 +2,12 @@ import * as React from "react"
 import { addPropertyControls, ControlType } from "framer"
 
 /**
- * CalmGrid — spokojne tło z siatki kwadratów (jak komórki kalendarza i heatmapy).
+ * CalmGrid — spokojne tło z siatki kwadratów (jak komórki kalendarza i heatmapy),
+ * rysowane tylko po lewej i prawej stronie warstwy-kotwicy (np. makiety) i na jej wysokości.
  * Kwadraty pod kursorem delikatnie się zapalają i powoli gasną, a bez ruchu co jakiś czas
- * zapala się kilka losowych pól, jak dni w heatmapie. Kursor śledzimy na całej stronie,
- * więc tło reaguje nawet wtedy, gdy leży pod tekstem i przyciskami.
+ * zapala się kilka losowych pól, jak dni w heatmapie.
+ * Komponent kładziesz absolutnie na całej sekcji; kotwicę wskazujesz nazwą warstwy.
+ * Bez kotwicy siatka wypełnia całą sekcję.
  *
  * @framerSupportedLayoutWidth fixed
  * @framerSupportedLayoutHeight fixed
@@ -22,14 +24,12 @@ interface Props {
     accent: string
     reach: number
     idle: boolean
-    fadeTop: number
-    fadeBottom: number
-    maxW: number
-    sidePad: number
+    anchor: string
+    fade: number
     style?: React.CSSProperties
 }
 
-function hexToRgb(c: string): [number, number, number] {
+function toRgb(c: string): [number, number, number] {
     const m = /^#?([0-9a-f]{6})$/i.exec(c.trim())
     if (m) {
         const n = parseInt(m[1], 16)
@@ -44,7 +44,7 @@ function hexToRgb(c: string): [number, number, number] {
 }
 
 export default function CalmGrid(props: Props) {
-    const { cell, gap, radius, lineColor, color, accent, reach, idle, fadeTop, fadeBottom, maxW, sidePad, style } = props
+    const { cell, gap, radius, lineColor, color, accent, reach, idle, anchor, fade, style } = props
     const wrap = React.useRef<HTMLDivElement>(null)
     const cv = React.useRef<HTMLCanvasElement>(null)
 
@@ -54,17 +54,25 @@ export default function CalmGrid(props: Props) {
         if (!el || !canvas) return
         const ctx = canvas.getContext("2d")
         if (!ctx) return
-        const reduce = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        const c1 = hexToRgb(color)
-        const c2 = hexToRgb(accent)
+        const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        const c1 = toRgb(color)
+        const c2 = toRgb(accent)
         const step = Math.max(4, cell + gap)
-        let W = 0, H = 0, cols = 0, rows = 0, ox = 0, oy = 0
-        let hot = new Float32Array(0)
-        let soft = new Float32Array(0)
+        let W = 0, H = 0
+        // komórki: lewy górny róg x/y i mnożnik wygaszenia na końcach pasa
+        let cx = new Float32Array(0), cy = new Float32Array(0), fa = new Float32Array(0)
+        let hot = new Float32Array(0), soft = new Float32Array(0)
         let mx = -9999, my = -9999, moved = false
         let raf = 0, running = false, lastIdle = 0
+        let anchorEl: HTMLElement | null = null
 
-        const size = () => {
+        const findAnchor = () => {
+            if (!anchor) return null
+            const scope = (el.closest("section") as HTMLElement | null) || (el.parentElement && el.parentElement.parentElement) || document.body
+            return scope.querySelector('[data-framer-name="' + anchor + '"]') as HTMLElement | null
+        }
+
+        const layout = () => {
             const r = el.getBoundingClientRect()
             const dpr = Math.min(2, window.devicePixelRatio || 1)
             W = Math.max(1, r.width)
@@ -74,12 +82,41 @@ export default function CalmGrid(props: Props) {
             canvas.style.width = W + "px"
             canvas.style.height = H + "px"
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-            rows = Math.ceil(H / step) + 1
-            cols = Math.max(1, Math.floor((W + gap) / step))
-            ox = ((W - (cols * step - gap)) / 2) | 0
-            oy = 0
-            hot = new Float32Array(cols * rows)
-            soft = new Float32Array(cols * rows)
+            anchorEl = findAnchor()
+            const xs: number[] = [], ys: number[] = [], fs: number[] = []
+            let top = 0, bottom = H, left = W / 2, right = W / 2
+            if (anchorEl) {
+                const a = anchorEl.getBoundingClientRect()
+                top = Math.max(0, a.top - r.top)
+                bottom = Math.min(H, a.bottom - r.top)
+                left = a.left - r.left
+                right = a.right - r.left
+            }
+            const bandH = Math.max(0, bottom - top)
+            const fd = Math.max(1, Math.min(fade, bandH / 2))
+            const rows = Math.max(0, Math.floor((bandH + gap) / step))
+            const y0 = top + (bandH - (rows * step - gap)) / 2
+            const pushRow = (y: number, f: number) => {
+                if (anchorEl) {
+                    // lewa strona: od makiety w lewo
+                    for (let x = left - gap - cell; x > -cell; x -= step) { xs.push(x); ys.push(y); fs.push(f) }
+                    // prawa strona: od makiety w prawo
+                    for (let x = right + gap; x < W; x += step) { xs.push(x); ys.push(y); fs.push(f) }
+                } else {
+                    const cols = Math.max(1, Math.floor((W + gap) / step))
+                    const x0 = (W - (cols * step - gap)) / 2
+                    for (let i = 0; i < cols; i++) { xs.push(x0 + i * step); ys.push(y); fs.push(f) }
+                }
+            }
+            for (let j = 0; j < rows; j++) {
+                const y = y0 + j * step
+                const mid = y + cell / 2
+                const d = Math.min(mid - top, bottom - mid)
+                const f = Math.max(0, Math.min(1, d / fd))
+                if (f > 0.02) pushRow(y, f * f * (3 - 2 * f))
+            }
+            cx = Float32Array.from(xs); cy = Float32Array.from(ys); fa = Float32Array.from(fs)
+            hot = new Float32Array(cx.length); soft = new Float32Array(cx.length)
             draw()
         }
 
@@ -99,25 +136,23 @@ export default function CalmGrid(props: Props) {
             ctx.lineWidth = 1
             ctx.strokeStyle = lineColor
             let active = false
-            for (let j = 0; j < rows; j++) {
-                for (let i = 0; i < cols; i++) {
-                    const k = j * cols + i
-                    const x = ox + i * step + 0.5
-                    const y = oy + j * step + 0.5
-                    const e = Math.max(hot[k], soft[k])
-                    rr(x, y, cell, radius)
-                    if (e > 0.02) {
-                        active = true
-                        const t = Math.min(1, e)
-                        const c = t > 0.78 ? c2 : c1
-                        const a = t > 0.78 ? 0.55 * t : 0.6 * t
-                        ctx.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a.toFixed(3) + ")"
-                        ctx.fill()
-                    } else {
-                        ctx.stroke()
-                    }
+            for (let k = 0; k < cx.length; k++) {
+                const x = Math.round(cx[k]) + 0.5, y = Math.round(cy[k]) + 0.5
+                const e = Math.max(hot[k], soft[k])
+                rr(x, y, cell, radius)
+                ctx.globalAlpha = fa[k]
+                if (e > 0.02) {
+                    active = true
+                    const t = Math.min(1, e)
+                    const c = t > 0.78 ? c2 : c1
+                    const a = t > 0.78 ? 0.55 * t : 0.6 * t
+                    ctx.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a.toFixed(3) + ")"
+                    ctx.fill()
+                } else {
+                    ctx.stroke()
                 }
             }
+            ctx.globalAlpha = 1
             return active
         }
 
@@ -126,33 +161,26 @@ export default function CalmGrid(props: Props) {
                 moved = false
                 const r = el.getBoundingClientRect()
                 const px = mx - r.left, py = my - r.top
-                if (px > -reach && py > -reach && px < W + reach && py < H + reach) {
-                    const i0 = Math.max(0, Math.floor((px - reach - ox) / step)), i1 = Math.min(cols - 1, Math.ceil((px + reach - ox) / step))
-                    const j0 = Math.max(0, Math.floor((py - reach - oy) / step)), j1 = Math.min(rows - 1, Math.ceil((py + reach - oy) / step))
-                    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-                        const cx = ox + i * step + cell / 2, cy = oy + j * step + cell / 2
-                        const d = Math.hypot(cx - px, cy - py)
-                        if (d >= reach) continue
-                        const v = Math.pow(1 - d / reach, 2)
-                        const k = j * cols + i
-                        if (v > hot[k]) hot[k] = v
-                    }
+                for (let k = 0; k < cx.length; k++) {
+                    const dx = cx[k] + cell / 2 - px, dy = cy[k] + cell / 2 - py
+                    if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue
+                    const d = Math.hypot(dx, dy)
+                    if (d >= reach) continue
+                    const v = Math.pow(1 - d / reach, 2)
+                    if (v > hot[k]) hot[k] = v
                 }
             }
-            if (idle && now - lastIdle > 1100) {
+            if (idle && cx.length && now - lastIdle > 1100) {
                 lastIdle = now
-                const n = 2 + ((Math.random() * 3) | 0)
-                for (let q = 0; q < n; q++) {
-                    const k = (Math.random() * cols * rows) | 0
-                    soft[k] = 0.35 + Math.random() * 0.5
-                }
+                const n = 1 + ((Math.random() * 3) | 0)
+                for (let q = 0; q < n; q++) soft[(Math.random() * cx.length) | 0] = 0.35 + Math.random() * 0.5
             }
             for (let k = 0; k < hot.length; k++) {
                 hot[k] *= 0.95
                 soft[k] *= 0.985
             }
             const active = draw()
-            if (active || idle || moved) raf = requestAnimationFrame(tick)
+            if (active || idle) raf = requestAnimationFrame(tick)
             else running = false
         }
 
@@ -161,7 +189,6 @@ export default function CalmGrid(props: Props) {
             running = true
             raf = requestAnimationFrame(tick)
         }
-
         const onMove = (e: PointerEvent) => {
             mx = e.clientX
             my = e.clientY
@@ -169,9 +196,13 @@ export default function CalmGrid(props: Props) {
             start()
         }
 
-        size()
-        const ro = new ResizeObserver(size)
+        layout()
+        const ro = new ResizeObserver(layout)
         ro.observe(el)
+        if (anchorEl) ro.observe(anchorEl)
+        // makieta może urosnąć po doładowaniu, więc mierzymy jeszcze raz chwilę później
+        const t1 = setTimeout(layout, 800)
+        const t2 = setTimeout(layout, 2500)
         let io: IntersectionObserver | null = null
         if (!reduce) {
             window.addEventListener("pointermove", onMove, { passive: true })
@@ -188,26 +219,26 @@ export default function CalmGrid(props: Props) {
         }
         return () => {
             cancelAnimationFrame(raf)
+            clearTimeout(t1)
+            clearTimeout(t2)
             ro.disconnect()
             io && io.disconnect()
             window.removeEventListener("pointermove", onMove)
         }
-    }, [cell, gap, radius, lineColor, color, accent, reach, idle])
+    }, [cell, gap, radius, lineColor, color, accent, reach, idle, anchor, fade])
 
-    const mask = "linear-gradient(to bottom, transparent 0%, #000 " + fadeTop + "%, #000 " + (100 - fadeBottom) + "%, transparent 100%)"
     return (
-        <div aria-hidden="true" style={{ ...style, position: "relative", width: "100%", height: "100%", overflow: "hidden", pointerEvents: "none" }}>
-            <div ref={wrap} style={{ position: "absolute", top: 0, bottom: 0, left: "50%", transform: "translateX(-50%)", width: maxW > 0 ? "min(" + maxW + "px, calc(100% - " + 2 * sidePad + "px))" : "calc(100% - " + 2 * sidePad + "px)", overflow: "hidden", WebkitMaskImage: mask, maskImage: mask }}>
-                <canvas ref={cv} style={{ position: "absolute", left: 0, top: 0, display: "block" }} />
-            </div>
+        <div ref={wrap} aria-hidden="true" style={{ ...style, position: "relative", width: "100%", height: "100%", overflow: "hidden", pointerEvents: "none" }}>
+            <canvas ref={cv} style={{ position: "absolute", left: 0, top: 0, display: "block" }} />
         </div>
     )
 }
 
 CalmGrid.displayName = "Calm Grid"
-CalmGrid.defaultProps = { cell: 22, gap: 6, radius: 5, lineColor: "rgba(24,24,27,0.05)", color: "#86CFA0", accent: "#3F7350", reach: 150, idle: true, fadeTop: 18, fadeBottom: 30, maxW: 1136, sidePad: 32 }
+CalmGrid.defaultProps = { cell: 22, gap: 6, radius: 5, lineColor: "rgba(24,24,27,0.06)", color: "#86CFA0", accent: "#3F7350", reach: 150, idle: true, anchor: "Window", fade: 120 }
 
 addPropertyControls(CalmGrid, {
+    anchor: { type: ControlType.String, title: "Obok warstwy", placeholder: "np. Window", description: "Siatka po bokach tej warstwy i na jej wysokości. Puste = cała sekcja." },
     cell: { type: ControlType.Number, title: "Kwadrat", min: 6, max: 64, step: 1, unit: "px" },
     gap: { type: ControlType.Number, title: "Odstęp", min: 0, max: 24, step: 1, unit: "px" },
     radius: { type: ControlType.Number, title: "Zaokrąglenie", min: 0, max: 16, step: 1 },
@@ -216,8 +247,5 @@ addPropertyControls(CalmGrid, {
     accent: { type: ControlType.Color, title: "Akcent" },
     reach: { type: ControlType.Number, title: "Zasięg kursora", min: 40, max: 400, step: 10, unit: "px" },
     idle: { type: ControlType.Boolean, title: "Losowe pola" },
-    fadeTop: { type: ControlType.Number, title: "Wygaszenie góra", min: 0, max: 50, step: 1, unit: "%" },
-    fadeBottom: { type: ControlType.Number, title: "Wygaszenie dół", min: 0, max: 50, step: 1, unit: "%" },
-    maxW: { type: ControlType.Number, title: "Maks. szerokość", min: 0, max: 2000, step: 1, unit: "px", description: "Szerokość makiety; 0 = cała szerokość." },
-    sidePad: { type: ControlType.Number, title: "Margines boczny", min: 0, max: 120, step: 1, unit: "px" },
+    fade: { type: ControlType.Number, title: "Wygaszenie końców", min: 0, max: 400, step: 10, unit: "px" },
 })

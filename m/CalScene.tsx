@@ -17,12 +17,15 @@ import { addPropertyControls, ControlType, RenderTarget, useLocaleInfo } from "f
 const CSS = `
 .cs{position:relative;width:100%;height:100%;overflow:hidden;border-radius:12px;background:#F6F5F1;border:1px solid #ECEAE4;box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#18181B;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","cv03","cv04";container-type:inline-size}
 .cs *{box-sizing:border-box}
+.cs-sc{position:absolute;inset:0;transition:opacity .35s ease}
+.cs.rs .cs-sc *{transition:none!important}
 .cs-win{position:absolute;inset:18px 18px 0 18px;background:#fff;border:1px solid #E7E5DF;border-bottom:0;border-radius:10px 10px 0 0;box-shadow:0 1px 2px rgba(24,24,27,.04),0 14px 30px -18px rgba(24,24,27,.25);overflow:hidden}
 .cs-g{position:absolute;left:0;right:0;top:30px;bottom:0;display:grid;grid-template-columns:34px repeat(5,1fr)}
 .cs-hd{position:absolute;left:34px;right:0;top:0;height:30px;display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid #EFEDE8;font:500 10.5px/1 Inter,sans-serif;color:#71717A}
 .cs-hd>div{display:flex;align-items:center;justify-content:center;gap:4px}
-.cs-hd b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;font-weight:600;color:#18181B}
+.cs-hd b{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:5px;font-weight:600;color:#18181B}
 .cs-hd b.now{background:#18181B;color:#fff}
+.cs-hd>div.now{color:#18181B;font-weight:600}
 .cs-col{border-left:1px solid #F1F0EC;position:relative}
 .cs-hr{position:absolute;left:0;right:0;height:1px;background:#F4F3F0}
 .cs-tm{position:relative;font:500 9px/1 Inter,sans-serif;color:#A1A1AA;text-align:right;padding-right:6px}
@@ -122,6 +125,7 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
     const still = isCanvas || reduce
     const [k, setK] = React.useState(still ? last : 0)
     const [vis, setVis] = React.useState(false)
+    const [fade, setFade] = React.useState(0) // 0 widoczna, 1 wygasa, 2 reset bez przejść
     const [chars, setChars] = React.useState(still ? 99 : 0)
     const el = React.useRef<HTMLDivElement>(null)
 
@@ -134,7 +138,14 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
 
     React.useEffect(() => {
         if (still || !vis) return
-        const t = setTimeout(() => setK((s) => (s >= last ? 0 : s + 1)), plan[k])
+        if (k >= last) {
+            // koniec pętli: łagodnie wygaś scenę, wróć do kroku 0 bez animacji, pokaż ją znowu
+            const t1 = setTimeout(() => setFade(1), plan[k])
+            const t2 = setTimeout(() => setFade(2), plan[k] + 380)
+            const t3 = setTimeout(() => { setK(0); requestAnimationFrame(() => requestAnimationFrame(() => setFade(0))) }, plan[k] + 420)
+            return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
+        }
+        const t = setTimeout(() => setK((s) => s + 1), plan[k])
         return () => clearTimeout(t)
     }, [k, vis, still, last, plan])
 
@@ -153,11 +164,11 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
     const at = (n: number) => k >= n
     const H = (h: number) => (h * 100) / 5.4 + "%" // 5,4 godziny widoczne w siatce (8:00–13:24)
 
-    const Grid = ({ children, now = 1, top }: { children?: React.ReactNode; now?: number; top?: number }) => (
+    const grid = ({ children, now = 1, top }: { children?: React.ReactNode; now?: number; top?: number }) => (
         <div className="cs-win" style={top ? { top } : undefined}>
             <div className="cs-hd">
                 {T.days.map((d, i) => (
-                    <div key={i}>
+                    <div key={i} className={i === now ? "now" : ""}>
                         {d} <b className={i === now ? "now" : ""}>{16 + i}</b>
                     </div>
                 ))}
@@ -185,8 +196,8 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
 
     if (scene === "create") {
         const typed = T.nauka.slice(0, chars)
-        body = (
-            <Grid>
+        body = grid({ children: (
+            <>
                 <div className="cs-b c-green" style={{ ...col(0), top: H(0.2), height: H(1.6) }}>{T.kod}<i>08:10–09:50</i></div>
                 <div className="cs-b c-blue" style={{ ...col(1), top: H(2), height: H(2) }}>{T.mat}<i>10:00–12:00</i></div>
                 <div className="cs-b c-yel" style={{ ...col(4), top: H(0.5), height: H(1) }}>{T.czyt}<i>08:30–09:30</i></div>
@@ -207,15 +218,15 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
                     ) : null}
                 </div>
                 {!still ? <Cursor x={at(1) ? "50%" : "72%"} y={at(2) ? H(2.9) : at(1) ? H(1.2) : "86%"} down={k === 1 || k === 2} /> : null}
-            </Grid>
-        )
+            </>
+        ) })
     }
 
     if (scene === "drag") {
         const moved = at(2)
         body = (
             <>
-                <Grid>
+                {grid({ children: (<>
                     <div className="cs-b c-blue" style={{ ...col(0), top: H(0.3), height: H(1.7) }}>{T.mat}<i>08:15–10:00</i></div>
                     <div className="cs-b c-yel" style={{ ...col(2), top: H(3.2), height: H(1) }}>{T.czyt}<i>11:15–12:15</i></div>
                     <div className="cs-b c-blue" style={{ ...col(4), top: H(1.4), height: H(2) }}>{T.mat}<i>09:30–11:30</i></div>
@@ -228,7 +239,7 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
                         <i>{moved ? "10:00–12:30" : "09:00–11:30"} · ↻</i>
                     </div>
                     {!still ? <Cursor x={moved ? "70%" : "30%"} y={moved ? H(2.8) : H(1.8)} down={at(1) && !at(3)} /> : null}
-                </Grid>
+                </>) })}
                 <div className={"cs-card" + (at(3) && !at(5) ? "" : " hid")} style={{ left: "50%", top: "50%", width: 230, marginLeft: -115, marginTop: -78, padding: 12, zIndex: 4 }}>
                     <div className="cs-ttl">{T.q}</div>
                     <div className={"cs-opt" + (at(4) ? " on" : "")}><u />{T.o1}</div>
@@ -244,11 +255,11 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
         const done = Math.max(0, Math.min(3, k))
         body = (
             <>
-                <Grid>
+                {grid({ children: (<>
                     <div className="cs-b c-green" style={{ ...col(0), top: H(0.2), height: H(1.6) }}>{T.kod}<i>08:10–09:50</i></div>
                     <div className="cs-b c-sport" style={{ ...col(1), top: H(2.2), height: H(1), borderStyle: "solid", borderWidth: 1.5, boxShadow: "0 0 0 3px rgba(217,73,59,.12)" }}>{T.bieg}<i>10:10–11:10</i></div>
                     <div className="cs-b c-blue" style={{ ...col(3), top: H(0.6), height: H(2) }}>{T.mat}<i>08:35–10:35</i></div>
-                </Grid>
+                </>) })}
                 <div className="cs-card" style={{ left: "45%", top: 56, width: 210, padding: 12, zIndex: 4 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, font: "600 9px/1 'Geist Mono',ui-monospace,monospace", letterSpacing: ".05em", textTransform: "uppercase", color: "#3F7350" }}>
                         <span style={{ width: 6, height: 6, borderRadius: 9, background: "#3F7350" }} />{T.trwa}
@@ -271,7 +282,7 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
     if (scene === "overlay") {
         body = (
             <>
-                <Grid top={54}>
+                {grid({ top: 54, children: (<>
                     <div className="cs-b c-green" style={{ ...col(0), top: H(0.2), height: H(1.6) }}>{T.kod}<i>08:10–09:50</i></div>
                     <div className="cs-b c-blue" style={{ ...col(2), top: H(2.2), height: H(2) }}>{T.mat}<i>10:10–12:10</i></div>
                     <div className="cs-b c-yel" style={{ ...col(4), top: H(0.4), height: H(1) }}>{T.czyt}<i>08:25–09:25</i></div>
@@ -279,7 +290,7 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
                     <div className={"cs-b c-sport cs-fade" + (at(1) ? "" : " hid")} style={{ ...col(3), top: H(0.6), height: H(1.6), transitionDelay: ".12s" }}>{T.sil}<i>08:35–10:10</i></div>
                     <div className={"cs-b c-ren cs-fade" + (at(2) ? "" : " hid")} style={{ ...col(2), top: 4, height: 20, padding: "3px 6px" }}>{T.nf}</div>
                     <div className={"cs-b c-ren cs-fade" + (at(2) ? "" : " hid")} style={{ ...col(4), top: H(4.2), height: 20, padding: "3px 6px", transitionDelay: ".12s" }}>{T.sp}</div>
-                </Grid>
+                </>) })}
                 <div style={{ position: "absolute", left: 0, right: 0, top: 16, display: "flex", justifyContent: "center", gap: 6, zIndex: 4 }}>
                     <span className="cs-pill"><span className="dot" style={{ background: "#D9493B" }} />{T.tr}<span className={"cs-sw" + (at(1) ? " on" : "")} /></span>
                     <span className="cs-pill"><span className="dot" style={{ background: "#7C4DFF" }} />{T.od}<span className={"cs-sw" + (at(2) ? " on" : "")} /></span>
@@ -358,9 +369,9 @@ export default function CalScene({ scene, style }: { scene: keyof typeof PLANS; 
     }
 
     return (
-        <div ref={el} className="cs" style={style} aria-hidden="true">
+        <div ref={el} className={"cs" + (fade === 2 ? " rs" : "")} style={style} aria-hidden="true">
             <style dangerouslySetInnerHTML={{ __html: CSS }} />
-            {body}
+            <div className="cs-sc" style={{ opacity: fade ? 0 : 1 }}>{body}</div>
         </div>
     )
 }

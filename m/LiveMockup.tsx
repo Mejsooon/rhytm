@@ -16,10 +16,10 @@ import { FILES } from "./RhytmScreens.ts"
  * @framerIntrinsicWidth 1116
  */
 const SCREENS: Record<string, { file: string; h: number }> = {
-    today: { file: "CMToday", h: 1320 },
+    today: { file: "CMToday", h: 1350 },
     calendar: { file: "CMCalendar", h: 1060 },
     sport: { file: "CMSport", h: 1960 },
-    habits: { file: "CMHabits", h: 1700 },
+    habits: { file: "CMHabits", h: 1730 },
     subs: { file: "CMSubs", h: 2000 },
     quickadd: { file: "CMQuickAdd", h: 1320 },
 }

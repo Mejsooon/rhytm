@@ -36,7 +36,14 @@ const ACTIONS: Record<string, (d: Document) => HTMLElement | null | undefined> =
     day: (d) => [...d.querySelectorAll<HTMLElement>("button")].find((b) => b.innerText.trim() === "Dzień"),
     month: (d) => [...d.querySelectorAll<HTMLElement>("button")].find((b) => b.innerText.trim() === "Miesiąc"),
     agenda: (d) => [...d.querySelectorAll<HTMLElement>("button")].find((b) => b.innerText.trim() === "Agenda"),
+    // ekran Dziś
+    summary: (d) => [...d.querySelectorAll<HTMLElement>("button.lime")].find((b) => b.innerText.trim().startsWith("Podsumuj dzień")),
+    ended: (d) => [...d.querySelectorAll<HTMLElement>(".demo button")].find((b) => b.innerText.includes("koniec bloku")),
+    evening: (d) => [...d.querySelectorAll<HTMLElement>(".demo button")].find((b) => b.innerText.includes("wieczór")),
+    askNo: (d) => [...d.querySelectorAll<HTMLElement>("button")].find((b) => b.innerText.trim() === "Niezrobione" && !b.closest(".dlg")),
 }
+// akcje złożone z kilku kliknięć po kolei
+const SEQ: Record<string, string[]> = { notdone: ["ended", "askNo"] }
 const OVERLAY = ".dlg,.popv,[role=dialog]"
 
 interface Props { screen: string; x: number; y: number; viewW: number; viewH: number; radius: number; border: boolean; background: string; alt: string; interactive: boolean; nav: boolean; action?: string; style?: React.CSSProperties }
@@ -66,16 +73,26 @@ export default function LiveMockup(props: Props) {
         return () => io.disconnect()
     }, [near])
 
+    const stepRef = React.useRef(0)
     const fire = React.useCallback((onlyIfClosed: boolean) => {
-        const fn = action && ACTIONS[action]
-        if (!fn) return true
+        const steps = (action && (SEQ[action] || [action])) || []
+        if (!steps.length || !ACTIONS[steps[0]]) return true
         const f = wrap.current?.querySelector("iframe") as HTMLIFrameElement | null
         const d = f?.contentDocument
         if (!d || !d.body) return false
-        if (onlyIfClosed && [...d.querySelectorAll<HTMLElement>(OVERLAY)].some((e) => e.offsetWidth > 40)) return true
-        const b = fn(d)
+        if (onlyIfClosed) {
+            if ([...d.querySelectorAll<HTMLElement>(OVERLAY)].some((e) => e.offsetWidth > 40)) return true
+            stepRef.current = 0
+        }
+        const fn = ACTIONS[steps[stepRef.current]]
+        const b = fn && fn(d)
         if (!b) return false
         b.click()
+        if (stepRef.current < steps.length - 1) {
+            stepRef.current++
+            if (onlyIfClosed) setTimeout(() => fire(false), 250)
+            return false
+        }
         return true
     }, [action])
 
@@ -126,5 +143,5 @@ addPropertyControls(LiveMockup, {
     alt: { type: ControlType.String, title: "Opis (alt)" },
     interactive: { type: ControlType.Boolean, title: "Klikalna" },
     nav: { type: ControlType.Boolean, title: "Przełączanie ekranów", description: "Linki w pasku bocznym makiety zmieniają ekran." },
-    action: { type: ControlType.Enum, title: "Stan startowy", options: ["none", "new", "recurring", "category", "renewal", "remove", "run", "day", "month", "agenda"], optionTitles: ["Brak", "Okno: nowy blok", "Okno: zmiana cyklicznego", "Okno: nowa kategoria", "Popover: odnowienie", "Popover: usuń blok", "Popover: Bieg 10 km", "Widok: dzień", "Widok: miesiąc", "Widok: agenda"] },
+    action: { type: ControlType.Enum, title: "Stan startowy", options: ["none", "new", "recurring", "category", "renewal", "remove", "run", "day", "month", "agenda", "summary", "ended", "evening", "notdone"], optionTitles: ["Brak", "Okno: nowy blok", "Okno: zmiana cyklicznego", "Okno: nowa kategoria", "Popover: odnowienie", "Popover: usuń blok", "Popover: Bieg 10 km", "Widok: dzień", "Widok: miesiąc", "Widok: agenda", "Dziś: podsumuj dzień", "Dziś: koniec bloku", "Dziś: wieczór", "Dziś: niezrobione → przenieś"] },
 })

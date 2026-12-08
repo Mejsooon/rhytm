@@ -194,7 +194,7 @@ export default function CalmGrid(props: Props) {
                     for (let k = 0; k < cx.length; k++) {
                         const d = Math.abs(cx[k] + cell / 2 - front)
                         if (d > 46) continue
-                        const v = (1 - d / 46) * (0.55 + 0.35 * rowSeed[k])
+                        const v = (1 - d / 46) * (0.7 + 0.3 * rowSeed[k])
                         if (v > soft[k]) soft[k] = v
                     }
                 }
@@ -259,7 +259,7 @@ export default function CalmGrid(props: Props) {
 }
 
 CalmGrid.displayName = "Calm Grid"
-CalmGrid.defaultProps = { cell: 22, gap: 6, radius: 5, lineColor: "rgba(24,24,27,0.06)", color: "#86CFA0", accent: "#3F7350", reach: 150, idle: true, anchor: "Window", fade: 120, pulse: true, pulseEvery: 2.8, density: 2.5 }
+CalmGrid.defaultProps = { cell: 22, gap: 6, radius: 5, lineColor: "rgba(24,24,27,0.09)", color: "#86CFA0", accent: "#3F7350", reach: 150, idle: true, anchor: "Window", fade: 120, pulse: true, pulseEvery: 2.8, density: 2.5 }
 
 addPropertyControls(CalmGrid, {
     anchor: { type: ControlType.String, title: "Obok warstwy", placeholder: "np. Window", description: "Siatka po bokach tej warstwy i na jej wysokości. Puste = cała sekcja." },

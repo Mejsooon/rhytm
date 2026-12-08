@@ -24,6 +24,8 @@ interface Props {
     idle: boolean
     fadeTop: number
     fadeBottom: number
+    maxW: number
+    sidePad: number
     style?: React.CSSProperties
 }
 
@@ -42,7 +44,7 @@ function hexToRgb(c: string): [number, number, number] {
 }
 
 export default function CalmGrid(props: Props) {
-    const { cell, gap, radius, lineColor, color, accent, reach, idle, fadeTop, fadeBottom, style } = props
+    const { cell, gap, radius, lineColor, color, accent, reach, idle, fadeTop, fadeBottom, maxW, sidePad, style } = props
     const wrap = React.useRef<HTMLDivElement>(null)
     const cv = React.useRef<HTMLCanvasElement>(null)
 
@@ -72,8 +74,8 @@ export default function CalmGrid(props: Props) {
             canvas.style.width = W + "px"
             canvas.style.height = H + "px"
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-            cols = Math.ceil(W / step) + 1
             rows = Math.ceil(H / step) + 1
+            cols = Math.max(1, Math.floor((W + gap) / step))
             ox = ((W - (cols * step - gap)) / 2) | 0
             oy = 0
             hot = new Float32Array(cols * rows)
@@ -194,14 +196,16 @@ export default function CalmGrid(props: Props) {
 
     const mask = "linear-gradient(to bottom, transparent 0%, #000 " + fadeTop + "%, #000 " + (100 - fadeBottom) + "%, transparent 100%)"
     return (
-        <div ref={wrap} aria-hidden="true" style={{ ...style, position: "relative", width: "100%", height: "100%", overflow: "hidden", pointerEvents: "none", WebkitMaskImage: mask, maskImage: mask }}>
-            <canvas ref={cv} style={{ position: "absolute", left: 0, top: 0, display: "block" }} />
+        <div aria-hidden="true" style={{ ...style, position: "relative", width: "100%", height: "100%", overflow: "hidden", pointerEvents: "none" }}>
+            <div ref={wrap} style={{ position: "absolute", top: 0, bottom: 0, left: "50%", transform: "translateX(-50%)", width: maxW > 0 ? "min(" + maxW + "px, calc(100% - " + 2 * sidePad + "px))" : "calc(100% - " + 2 * sidePad + "px)", overflow: "hidden", WebkitMaskImage: mask, maskImage: mask }}>
+                <canvas ref={cv} style={{ position: "absolute", left: 0, top: 0, display: "block" }} />
+            </div>
         </div>
     )
 }
 
 CalmGrid.displayName = "Calm Grid"
-CalmGrid.defaultProps = { cell: 22, gap: 6, radius: 5, lineColor: "rgba(24,24,27,0.05)", color: "#86CFA0", accent: "#3F7350", reach: 150, idle: true, fadeTop: 18, fadeBottom: 30 }
+CalmGrid.defaultProps = { cell: 22, gap: 6, radius: 5, lineColor: "rgba(24,24,27,0.05)", color: "#86CFA0", accent: "#3F7350", reach: 150, idle: true, fadeTop: 18, fadeBottom: 30, maxW: 1136, sidePad: 32 }
 
 addPropertyControls(CalmGrid, {
     cell: { type: ControlType.Number, title: "Kwadrat", min: 6, max: 64, step: 1, unit: "px" },
@@ -214,4 +218,6 @@ addPropertyControls(CalmGrid, {
     idle: { type: ControlType.Boolean, title: "Losowe pola" },
     fadeTop: { type: ControlType.Number, title: "Wygaszenie góra", min: 0, max: 50, step: 1, unit: "%" },
     fadeBottom: { type: ControlType.Number, title: "Wygaszenie dół", min: 0, max: 50, step: 1, unit: "%" },
+    maxW: { type: ControlType.Number, title: "Maks. szerokość", min: 0, max: 2000, step: 1, unit: "px", description: "Szerokość makiety; 0 = cała szerokość." },
+    sidePad: { type: ControlType.Number, title: "Margines boczny", min: 0, max: 120, step: 1, unit: "px" },
 })

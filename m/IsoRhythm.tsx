@@ -284,7 +284,7 @@ export default function IsoRhythm(props: Props) {
                     const [sx, sy] = P(gx + 0.5, gy + 0.5, 0)
                     const dx = (sx - W / 2) / (W * 0.62)
                     const dy = (sy - H / 2) / (H * 0.62)
-                    const edge = clamp((1.12 - Math.hypot(dx, dy)) / (1.12 * (1 - fade) + 0.0001 + 0.35))
+                    const edge = mode === "floor" ? 0.35 + 0.65 * clamp(Math.hypot(dx, dy) * 1.4 - fade * 0.4) : clamp((1.12 - Math.hypot(dx, dy)) / (1.12 * (1 - fade) + 0.0001 + 0.35))
                     if (edge <= 0.01) continue
                     const appear = still ? 1 : easeOut((t - Math.hypot(dx, dy) * 0.6) / 0.6)
                     let c = floorColor(gx, gy, mode)

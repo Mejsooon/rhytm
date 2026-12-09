@@ -52,15 +52,15 @@ export default function Pixel404({ cell = 28, gap = 6, style }: { cell: number; 
             const isMiss = c === missing.c && r === missing.r
             let bg = EMPTY, op = 1, sc = 1
             if (on) {
-                bg = rnd(idx * 3) > 0.8 ? SAGE : FOREST
+                bg = rnd(idx * 3) > 0.88 ? SAGE : FOREST
                 op = 0.25 + 0.75 * p
                 sc = 0.6 + 0.4 * p
             } else if (isMiss) {
                 const blink = 0.5 + 0.5 * Math.sin(t * 3.2)
                 bg = CORAL
                 op = t > 1.2 ? 0.35 + 0.65 * blink : 0
-            } else if (rnd(idx * 7) > 0.86) {
-                bg = rnd(idx) > 0.5 ? SOFT : MINT
+            } else if ((r === 0 || r === rows - 1 || c === 0 || c === cols - 1) && rnd(idx * 7) > 0.7) {
+                bg = rnd(idx) > 0.35 ? SOFT : MINT
                 op = (0.5 + 0.3 * rnd(idx * 11)) * p
             }
             cells.push(<i key={idx} style={{ width: cell, height: cell, borderRadius: Math.max(2, cell * 0.14), background: bg, opacity: op, transform: `scale(${sc})`, outline: isMiss ? `1px dashed ${CORAL}` : "none", outlineOffset: 2 }} />)

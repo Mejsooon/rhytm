@@ -251,7 +251,7 @@ export default function FeatureLoops(props: Props) {
             {CELLS.map(([n, title, desc, Viz], i) => (
                 <div key={n} style={{ borderRight: `1px solid ${LINE}`, borderBottom: `1px solid ${LINE}`, display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden" }}>
                     <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", background: i % 2 ? "#FFFFFF" : "#FCFCFB", backgroundImage: `radial-gradient(${LINE} 1px, transparent 1px)`, backgroundSize: "16px 16px", position: "relative" }}>
-                        <Viz t={t + i * 0.37} />
+                        <Viz t={isStatic ? [2.9, 2.6, 0.5, 2.9, 0.8, 2.5][i] : t + i * 0.37} />
                     </div>
                     <div style={{ padding: "18px 22px 22px", display: "flex", flexDirection: "column", gap: 6, background: "#fff", borderTop: `1px solid ${LINE}` }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

@@ -79,7 +79,7 @@ const CSS = `
 .pb-desc{margin:16px 0 0;font:400 15px/1.5 Inter,sans-serif;color:var(--ink2)}
 .pb-price{display:flex;align-items:baseline;gap:10px;margin-top:26px;padding-top:22px;border-top:1px dashed var(--line)}
 .pb-amt{font:600 64px/1 var(--sans);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.pb-amt{display:inline-block;min-width:3.2ch;transform-origin:left bottom}
+.pb-amt{display:inline-block;transform-origin:left bottom}
 .pb-amt[data-pulse]{animation:pbPop .7s cubic-bezier(.2,.7,.1,1)}
 @keyframes pbPop{0%{transform:scale(.96);filter:blur(1px)}55%{transform:scale(1.03);filter:blur(0)}100%{transform:scale(1)}}
 .pb-swap{animation:pbIn .45s cubic-bezier(.2,.7,.1,1)}

@@ -1,11 +1,10 @@
 import * as React from "react"
 import { addPropertyControls, ControlType, useLocaleInfo } from "framer"
-import PixelBands from "./PixelBands.tsx"
 
 /**
- * PricingBlock — cennik rhytm w stylu Ferndesk: duża karta Pro z przełącznikiem
- * Miesięcznie / Rocznie, pikselowe pasy po bokach, pod spodem ciemnozielona karta Free
- * i karta płatności rocznej, a na dole rząd zapewnień. Teksty PL i EN zależą od języka strony.
+ * PricingBlock — cennik rhytm w stylu strony: karta Pro z przełącznikiem
+ * Miesięcznie / Rocznie, linie włosowe, etykiety mono, pod spodem karta Free
+ * i karta płatności rocznej, a na dole siatka zapewnień. Teksty PL i EN zależą od języka strony.
  *
  * @framerSupportedLayoutWidth fixed
  * @framerSupportedLayoutHeight auto
@@ -63,71 +62,76 @@ const Ic = ({ n, s = 16 }: { n: string; s?: number }) => (
 )
 
 const CSS = `
-.pb{--ink:#18181B;--ink2:#3F3F46;--muted:#71717A;--sage:#3F7350;--forest:#1F3D2B;--line:#E7E5DF;position:relative;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.pb{--ink:#18181B;--ink2:#3F3F46;--muted:#71717A;--sage:#3F7350;--forest:#1D3527;--line:#ECEAE4;--mono:'Geist Mono',ui-monospace,monospace;--sans:'DM Sans',Inter,sans-serif;position:relative;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 .pb *{box-sizing:border-box}
-.pb-bands{position:absolute;left:50%;width:100vw;transform:translateX(-50%);top:64px;height:240px;pointer-events:none;z-index:0}
-.pb-card{position:relative;z-index:1;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(24,24,27,.04),0 18px 48px -20px rgba(24,24,27,.18);overflow:hidden}
-.pb-top{display:grid;grid-template-columns:380px 1fr}
-.pb-l{padding:32px;border-right:1px solid var(--line)}
-.pb-r{padding:40px 40px 36px}
+.pb-card{position:relative;z-index:1;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.pb-top{display:grid;grid-template-columns:400px 1fr}
+.pb-l{padding:32px;border-right:1px solid var(--line);background:#fff}
+.pb-r{padding:32px 36px 30px;background:#FCFCFB;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px}
+.pb-eye{display:block;margin-bottom:14px;font:400 11px/1 var(--mono);letter-spacing:.08em;color:#A8A29E;text-transform:uppercase}
 .pb-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.pb-name{font:600 22px/1 Archivo,Inter,sans-serif;letter-spacing:-.02em}
-.pb-tog{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:#F6F5F1}
-.pb-tog button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;font:500 13px/1 Inter,sans-serif;color:#57534E;white-space:nowrap}
-.pb-tog button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(24,24,27,.08),0 0 0 1px rgba(24,24,27,.06)}
+.pb-name{font:600 24px/1 var(--sans);letter-spacing:-.03em}
+.pb-tog{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:4px;background:#F6F5F1}
+.pb-tog button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:2px;font:500 12px/1 var(--mono);letter-spacing:.02em;color:#57534E;white-space:nowrap}
+.pb-tog button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .pb-tog button:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
-.pb-free2{font:600 11px/1 Inter,sans-serif;padding:3px 6px;border-radius:4px;background:#DCEFC4;color:#2F5239}
+.pb-free2{font:500 10.5px/1 var(--mono);padding:3px 5px;border-radius:2px;background:#E3F1E7;color:#2F5239}
 .pb-desc{margin:16px 0 0;font:400 15px/1.5 Inter,sans-serif;color:var(--ink2)}
-.pb-price{display:flex;align-items:baseline;gap:8px;margin-top:22px}
-.pb-amt{font:600 56px/1 Archivo,Inter,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.pb-price{display:flex;align-items:baseline;gap:10px;margin-top:26px;padding-top:22px;border-top:1px dashed var(--line)}
+.pb-amt{font:600 64px/1 var(--sans);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .pb-amt{display:inline-block;min-width:3.2ch;transform-origin:left bottom}
 .pb-amt[data-pulse]{animation:pbPop .7s cubic-bezier(.2,.7,.1,1)}
 @keyframes pbPop{0%{transform:scale(.96);filter:blur(1px)}55%{transform:scale(1.03);filter:blur(0)}100%{transform:scale(1)}}
 .pb-swap{animation:pbIn .45s cubic-bezier(.2,.7,.1,1)}
 @keyframes pbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.pb-amt[data-pulse],.pb-swap{animation:none}}
-.pb-per{font:400 16px/1 Inter,sans-serif;color:var(--muted)}
-.pb-billed{margin:10px 0 0;font:400 14px/1.4 Inter,sans-serif;color:var(--muted)}
-.pb-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px;height:46px;border-radius:8px;background:var(--sage);border:1px solid #2F5239;color:#fff;font:600 15px/1 Inter,sans-serif;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 0 #2F5239,0 2px 6px rgba(29,53,39,.18);transition:background .2s}
-.pb-cta:hover{background:#356546}
+.pb-per{font:400 13px/1 var(--mono);color:var(--muted)}
+.pb-billed{margin:10px 0 0;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.pb-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px;height:48px;border-radius:4px;background:var(--forest);color:#fff;font:600 15px/1 Inter,sans-serif;text-decoration:none;transition:background .2s}
+.pb-cta:hover{background:#2E4A38}
 .pb-cta:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
-.pb-note{margin:12px 0 0;text-align:center;font:400 13px/1.4 Inter,sans-serif;color:var(--muted)}
-.pb-hl{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding-bottom:26px;border-bottom:1px solid var(--line)}
-.pb-hl b{font:600 22px/1 Archivo,Inter,sans-serif;letter-spacing:-.02em;color:var(--sage)}
-.pb-hl span{font:500 15px/1 Inter,sans-serif;margin-left:8px;color:var(--ink)}
-.pb-hl p{margin:8px 0 0;font:400 13px/1.45 Inter,sans-serif;color:var(--muted)}
-.pb-feats{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;margin:10px 0 0;padding:0;list-style:none}
-.pb-feats li{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #F0EEE9;font:400 15px/1.35 Inter,sans-serif;color:var(--ink2)}
-.pb-feats li::before{content:"";width:8px;height:8px;border-radius:1px;background:var(--sage);flex:none}
-.pb-bar{display:flex;align-items:center;gap:12px;padding:16px 32px;border-top:1px solid var(--line);background:#FBFAF8;color:var(--ink);text-decoration:none;transition:background .2s}
+.pb-note{margin:12px 0 0;text-align:center;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.pb-hl{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:4px;background:#fff}
+.pb-hl>div{padding:18px 20px}
+.pb-hl>div+div{border-left:1px solid var(--line)}
+.pb-hl b{font:600 24px/1 var(--sans);letter-spacing:-.03em;color:var(--ink)}
+.pb-hl span{font:400 12px/1 var(--mono);margin-left:8px;color:var(--muted)}
+.pb-hl p{margin:10px 0 0;font:400 13px/1.45 Inter,sans-serif;color:var(--muted)}
+.pb-feats{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;margin:14px 0 0;padding:0;list-style:none}
+.pb-feats li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line);font:400 14.5px/1.35 Inter,sans-serif;color:var(--ink)}
+.pb-feats li::before{content:"+";font:400 12px/1 var(--mono);color:var(--sage);flex:none}
+.pb-bar{display:flex;align-items:center;gap:12px;padding:16px 32px;border-top:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;transition:background .2s}
 .pb-bar:hover{background:#F6F5F1}
 .pb-bar b{font:600 15px/1 Inter,sans-serif}
-.pb-bar span{font:400 13px/1 Inter,sans-serif;color:var(--muted)}
+.pb-bar span{font:400 12px/1 var(--mono);color:var(--muted)}
 .pb-bar i{margin-left:auto;color:var(--muted);display:flex}
-.pb-low{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;position:relative;z-index:1}
-.pb-free{position:relative;overflow:hidden;border-radius:12px;padding:30px 32px;background:var(--forest);color:#fff}
-.pb-year{border-radius:12px;padding:30px 32px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(24,24,27,.04),0 12px 32px -18px rgba(24,24,27,.14)}
-.pb-low h3{margin:0;display:flex;align-items:center;gap:12px;font:600 22px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em}
-.pb-low h3::before{content:"";width:9px;height:9px;border-radius:1px;background:#A8DC6B;flex:none}
-.pb-year h3::before{background:var(--sage)}
-.pb-low p{margin:12px 0 0;font:400 16px/1.5 Inter,sans-serif;max-width:470px}
+.pb-low{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;position:relative;z-index:1;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.pb-free{position:relative;overflow:hidden;padding:30px 32px;background:var(--forest);color:#fff}
+.pb-year{padding:30px 32px;background:#fff;border-left:1px solid var(--line)}
+.pb-low .pb-eye{color:#86CFA0;opacity:.85}
+.pb-year .pb-eye{color:#A8A29E;opacity:1}
+.pb-low h3{margin:0;font:600 24px/1.1 var(--sans);letter-spacing:-.03em}
+.pb-low p{margin:12px 0 0;font:400 15px/1.5 Inter,sans-serif;max-width:440px}
 .pb-free p{color:rgba(255,255,255,.72)}
 .pb-year p{color:var(--ink2)}
-.pb-year mark{background:#DCEFC4;color:#2F5239;padding:1px 5px;border-radius:4px;font-weight:600}
-.pb-link{display:inline-flex;align-items:center;gap:4px;margin-top:22px;font:600 15px/1 Inter,sans-serif;text-decoration:none}
-.pb-free .pb-link{color:#fff}
-.pb-year .pb-link{color:var(--sage)}
-.pb-btn{background:none;border:0;padding:0;cursor:pointer}
-.pb-btn:focus-visible{outline:2px solid var(--sage);outline-offset:3px;border-radius:2px}
-.pb-link:hover{text-decoration:underline;text-underline-offset:3px}
-.pb-steps{position:absolute;right:0;bottom:0;width:96px;height:96px}
-.pb-trust{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:56px}
-.pb-trust div{border-top:1px solid var(--line);padding-top:18px}
-.pb-trust h4{margin:0;display:flex;align-items:center;gap:8px;font:600 15px/1.3 Inter,sans-serif;color:var(--ink)}
+.pb-year mark{background:#E3F1E7;color:#2F5239;padding:1px 5px;border-radius:2px;font-weight:600}
+.pb-link{display:inline-flex;align-items:center;gap:8px;margin-top:22px;height:40px;padding:0 14px;border-radius:4px;font:600 14px/1 Inter,sans-serif;text-decoration:none;transition:background .2s}
+.pb-free .pb-link{color:var(--forest);background:#fff}
+.pb-free .pb-link:hover{background:#E3F1E7}
+.pb-year .pb-link{color:var(--ink);border:1px solid #D4D4D8;background:#fff}
+.pb-year .pb-link:hover{background:#F4F4F2}
+.pb-btn{cursor:pointer}
+.pb-btn:focus-visible,.pb-link:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+.pb-cells{position:absolute;right:24px;bottom:24px;display:grid;grid-template-columns:repeat(3,14px);gap:4px}
+.pb-cells i{width:14px;height:14px;border-radius:3px}
+.pb-trust{display:grid;grid-template-columns:repeat(4,1fr);margin-top:56px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.pb-trust div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 20px;background:#fff}
+.pb-trust small{display:block;font:400 10.5px/1 var(--mono);letter-spacing:.08em;color:#A8A29E}
+.pb-trust h4{margin:12px 0 0;display:flex;align-items:center;gap:8px;font:600 15px/1.3 Inter,sans-serif;color:var(--ink)}
 .pb-trust h4 svg{color:var(--sage)}
 .pb-trust p{margin:8px 0 0;font:400 13.5px/1.5 Inter,sans-serif;color:var(--muted)}
 @container pb (max-width: 900px){.pb-top{grid-template-columns:1fr}.pb-l{border-right:0;border-bottom:1px solid var(--line)}.pb-r{padding:28px 32px}.pb-trust{grid-template-columns:1fr 1fr}}
-@container pb (max-width: 600px){.pb-row{flex-wrap:wrap}.pb-l,.pb-r{padding:24px 20px}.pb-hl,.pb-feats,.pb-low,.pb-trust{grid-template-columns:1fr}.pb-hl{gap:18px}.pb-bar{padding:16px 20px}.pb-bar span{display:none}.pb-free,.pb-year{padding:26px 22px}.pb-amt{font-size:48px}.pb-bands{top:40px;height:200px}}
+@container pb (max-width: 600px){.pb-row{flex-wrap:wrap}.pb-l,.pb-r{padding:24px 20px}.pb-hl,.pb-feats,.pb-low,.pb-trust{grid-template-columns:1fr}.pb-hl>div+div{border-left:0;border-top:1px solid var(--line)}.pb-year{border-left:0;border-top:1px solid var(--line)}.pb-bar{padding:16px 20px}.pb-bar span{display:none}.pb-free,.pb-year{padding:26px 22px}.pb-amt{font-size:52px}}
 `
 
 // liczba płynnie „dojeżdża” do nowej wartości (ease-out), z lekkim podbiciem skali na końcu
@@ -158,26 +162,21 @@ function useCountTo(target: number, ms = 700) {
     return v
 }
 
-export default function PricingBlock({ appUrl, compareUrl, bands, style }: { appUrl: string; compareUrl: string; bands: boolean; style?: React.CSSProperties }) {
+export default function PricingBlock({ appUrl, compareUrl, style }: { appUrl: string; compareUrl: string; bands?: boolean; style?: React.CSSProperties }) {
     const info: any = useLocaleInfo ? useLocaleInfo() : null
     const code = String(info?.activeLocale?.code || "pl")
     const t = code.toLowerCase().startsWith("en") ? T.en : T.pl
     const [yearly, setYearly] = React.useState(false)
-    const B: any = PixelBands
     const price = useCountTo(yearly ? 190 : 19)
     const [pulse, setPulse] = React.useState(0)
     React.useEffect(() => setPulse((p) => p + 1), [yearly])
     return (
         <div className="pb" style={{ ...style, width: "100%", containerType: "inline-size", containerName: "pb" } as any}>
             <style dangerouslySetInnerHTML={{ __html: CSS }} />
-            {bands ? (
-                <div className="pb-bands" aria-hidden="true">
-                    <B {...B.defaultProps} bandsTop={0} pixel={6} fade={48} solid={8} grid={false} interactive={false} c5="#3F7350" />
-                </div>
-            ) : null}
             <div className="pb-card">
                 <div className="pb-top">
                     <div className="pb-l">
+                        <span className="pb-eye">:: Plan</span>
                         <div className="pb-row">
                             <span className="pb-name">{t.pro}</span>
                             <div className="pb-tog" role="group" aria-label={t.monthly + " / " + t.yearly}>
@@ -210,22 +209,24 @@ export default function PricingBlock({ appUrl, compareUrl, bands, style }: { app
             </div>
             <div className="pb-low">
                 <div className="pb-free">
+                    <span className="pb-eye">:: Free</span>
                     <h3>{t.freeT}</h3>
                     <p>{t.freeD}</p>
                     <a className="pb-link" href={appUrl}>{t.freeCta} <Ic n="chev" s={15} /></a>
-                    <svg className="pb-steps" viewBox="0 0 96 96" aria-hidden="true">
-                        <path d="M96 0h-16v16h-16v16h-16v16h-16v16h-16v16h-16v16h96z" fill="#173022" />
-                    </svg>
+                    <div className="pb-cells" aria-hidden="true">
+                        {["#33503F", "#33503F", "#F3A06F", "#33503F", "#FAFAF8", "#86CFA0", "#FAFAF8", "#86CFA0", "#BFE6CB"].map((c, i) => <i key={i} style={{ background: c }} />)}
+                    </div>
                 </div>
                 <div className="pb-year">
+                    <span className="pb-eye">:: −2 mies.</span>
                     <h3>{t.yearT}</h3>
                     <p>{t.yearD1}<mark>{t.yearHl}</mark>{t.yearD2}</p>
                     <button type="button" className="pb-link pb-btn" onClick={() => setYearly(true)}>{t.yearCta} <Ic n="chev" s={15} /></button>
                 </div>
             </div>
             <div className="pb-trust">
-                {t.trust.map(([ic, h, p]) => (
-                    <div key={h}><h4><Ic n={ic} s={16} />{h}</h4><p>{p}</p></div>
+                {t.trust.map(([ic, h, p], i) => (
+                    <div key={h}><small>0{i + 1}</small><h4><Ic n={ic} s={16} />{h}</h4><p>{p}</p></div>
                 ))}
             </div>
         </div>
@@ -233,9 +234,8 @@ export default function PricingBlock({ appUrl, compareUrl, bands, style }: { app
 }
 
 PricingBlock.displayName = "Pricing Block"
-PricingBlock.defaultProps = { appUrl: "https://rhytm-delta.vercel.app/", compareUrl: "/cennik", bands: true }
+PricingBlock.defaultProps = { appUrl: "https://rhytm-delta.vercel.app/", compareUrl: "/cennik" }
 addPropertyControls(PricingBlock, {
     appUrl: { type: ControlType.String, title: "Link do aplikacji" },
     compareUrl: { type: ControlType.String, title: "Link do porównania" },
-    bands: { type: ControlType.Boolean, title: "Pikselowe pasy" },
 })
